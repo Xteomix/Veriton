@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ВЕРИТОН — анализ подлинности голоса</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#17243a;--muted:#68778d;--blue:#246fc3;--line:#e4eaf2;--navy:#101c32;--green:#16865d;--amber:#c88720;--red:#c4423d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:22px max(5vw,20px) 38px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:15px;max-width:1120px;margin:auto}
+.brand{font-weight:800;letter-spacing:.08em}
+.tag{font-size:12px;color:#b9c9dc;border:1px solid #40516b;border-radius:20px;padding:6px 10px}
+.hero{max-width:1120px;margin:38px auto 0}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.1;max-width:760px;margin:0 0 14px}
+.hero p{color:#c4d0e0;max-width:700px;margin:0}
+main{max-width:1120px;margin:0 auto 50px;padding:0 20px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;transition:background .15s}
+.nav button{background:#e8eef6;color:#30445f}
+.nav button.active,.btn.primary{background:var(--blue);color:#fff}
+.btn{display:inline-block;margin-top:12px;background:#edf2f8;color:#30445f}
+.btn.primary:hover{background:#1c5ea6}.btn:hover{background:#e1e9f3}
+.btn.primary:hover{color:#fff}
+.btn.rec{background:#fdecea;color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-visible,.nav button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:22px;margin-bottom:18px;box-shadow:0 5px 18px #17243a08}
+h2{font-size:22px;margin:0 0 7px}h3{font-size:16px;margin:0 0 12px}
+.muted{color:var(--muted);font-size:13px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hd .muted{font-family:ui-monospace,Menlo,Consolas,monospace}
+.drop{border:2px dashed #8db4e3;background:#f8fbff;border-radius:15px;padding:32px 18px;text-align:center;margin-top:18px}
+.drop.drag{background:#eaf3ff;border-color:var(--blue)}
+.upload-icon{font-size:35px;color:var(--blue);line-height:1.2}
+input[type=file]{display:none}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+#status{margin-top:14px;font-size:13px;color:var(--muted);min-height:18px}
+#status.err{color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.step{background:var(--bg);padding:14px;border-radius:12px;text-align:center}
+.step b{display:block;font-size:20px}
+#playback{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:left}
+#playback audio{width:100%}
+#plevel{font-size:12px;color:var(--muted);margin-top:8px}
+.hidden{display:none!important}
+.result{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.score{font-size:46px;font-weight:800;line-height:1}
+.verdict{font-size:20px;font-weight:700;margin:0 0 4px}
+.bar{height:10px;background:#e8edf4;border-radius:20px;overflow:hidden;margin:16px 0 14px;position:relative}
+.bar span{display:block;height:100%;width:0;border-radius:20px;transition:width .5s}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-8px;margin-bottom:12px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.meta span{background:var(--bg);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--muted)}
+.feat{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.feat:last-child{border-bottom:0}
+.fname{font-weight:700}.fval{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;text-align:right}
+.fbar{grid-column:1/3;height:6px;background:#e8edf4;border-radius:6px;overflow:hidden}
+.fbar i{display:block;height:100%;border-radius:6px}
+.fnote{grid-column:1/3;font-size:13px;color:var(--muted)}
+.pill{display:inline-block;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:600;margin-left:8px;vertical-align:1px}
+.pill.ok{background:#e7f5ee;color:var(--green)}.pill.mid{background:#fff3dd;color:#946315}.pill.bad{background:#fdecea;color:var(--red)}.pill.na{background:#eef1f5;color:var(--muted)}
+canvas{width:100%;display:block;border-radius:12px;background:#1C2028}
+.notice{background:#fff8e9;border:1px solid #f1dfb8;padding:14px;border-radius:12px;color:#75551c;font-size:13px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:6px}
+.stat{background:var(--bg);border-radius:12px;padding:15px}.stat strong{font-size:24px;display:block}
+ol{padding-left:20px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30px;max-width:760px;margin:auto}
+@media(max-width:650px){.steps,.stats{grid-template-columns:1fr}.card{padding:17px}.hero{margin-top:28px}th:nth-child(3),td:nth-child(3){display:none}}
+select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;background:white;color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand">◉ ВЕРИТОН</div><div class="tag">Исследовательский проект</div></div>
+ <div class="hero"><h1>Определите, есть ли в записи признаки синтетической речи</h1><p>Загрузите запись или наговорите её с микрофона: сайт разберёт сигнал на измеримые характеристики и покажет, какие из них отклоняются от свойств живой речи.</p></div>
+</header>
+<main>
+ <nav class="nav">
+  <button class="active" data-tab="analyze">Анализ записи</button>
+  <button data-tab="history">История</button>
+  <button data-tab="about">О проекте</button>
+ </nav>
+
+ <section class="panel active" id="analyze">
+  <div class="card">
+   <h2>Загрузите аудиофайл для проверки</h2>
+   <div class="muted">Форматы: WAV, MP3, FLAC, M4A, OGG (голосовые из Telegram — лучше открывать страницу в Chrome). Анализ выполняется в браузере, файл никуда не отправляется.</div>
+   <div class="drop" id="drop">
+    <div class="upload-icon">⇧</div>
+    <h3>Перетащите аудиофайл сюда</h3>
+    <div class="muted">или выберите его на устройстве, или запишите голос прямо сейчас</div>
+    <div class="btns">
+     <button class="btn primary" id="pick">Выбрать файл</button>
+     <button class="btn rec" id="rec">Записать с микрофона</button>
+    </div>
+    <input type="file" id="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg">
+    <div id="status"></div>
+    <div id="playback" class="hidden">
+     <div class="muted" style="margin-bottom:8px">Что услышала программа:</div>
+     <audio id="player" controls></audio>
+     <div id="plevel"></div>
+    </div>
+   </div>
+   <div class="steps"><div class="step"><b>01</b>Загрузка файла</div><div class="step"><b>02</b>Анализ сигнала</div><div class="step"><b>03</b>Отчёт и результаты</div></div>
+  </div>
+
+  <div id="out" class="hidden">
+   <div class="card">
+    <div class="hd"><h3>Заключение</h3><span class="muted" id="src"></span></div>
+    <div class="result">
+     <div><p class="verdict" id="label">—</p><div class="muted" id="sub"></div></div>
+     <div style="text-align:right"><div class="score" id="score">—</div><div class="muted">оценка модели, 0–100</div></div>
+    </div>
+    <div class="bar"><span id="arc"></span></div>
+    <div class="scale"><span>0 · признаков нет</span><span>34 · отклонения</span><span>67 · выраженные признаки</span><span>100</span></div>
+    <div class="meta" id="meta"></div>
+    <div class="notice" id="warn"></div><div class="notice" id="liveResult"></div>
+   </div>
+
+   <div class="card">
+    <div class="hd"><h3>Измеренные признаки</h3><span class="muted">красный — в сторону синтеза, зелёный — живой речи</span></div>
+    <div id="feats"></div>
+   </div>
+
+   <div class="card">
+    <div class="hd"><h3>Спектрограмма</h3><span class="muted" id="spectxt"></span></div>
+    <canvas id="spec" height="260"></canvas>
+    <p class="muted">Горизонталь — время, вертикаль — частота, яркость — энергия. Резкий горизонтальный обрыв в верхней части кадра характерен для вокодеров и кодеков.</p>
+   </div>
+
+   <div class="card">
+    <h3>Данные для обучения модели</h3>
+    <p class="muted">Каждая запись даёт строку из 9 числовых признаков. Накапливая такие строки с метками «живая речь» и «синтез», можно дообучать модель.</p>
+    <div class="btns" style="justify-content:flex-start">
+     <label>Метка записи: <select id="truth"><option value="UNKNOWN">Неизвестно</option><option value="LIVE">Живая речь</option><option value="SYNTH">Синтез</option></select></label>
+     <button class="btn" id="csv">Скачать строку признаков (CSV)</button>
+     <button class="btn" id="json">Скачать полный отчёт (JSON)</button>
+     <button class="btn primary" id="again">Проанализировать другую запись</button>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <section class="panel" id="history">
+  <div class="card">
+   <h2>История анализов</h2>
+   <p class="muted">Записи, проверенные в текущем сеансе страницы. После обновления страницы список очищается.</p>
+   <div class="stats">
+    <div class="stat"><strong id="cnt">0</strong><span class="muted">Записей проверено</span></div>
+    <div class="stat"><strong id="cntSusp">0</strong><span class="muted">С признаками синтеза</span></div>
+    <div class="stat"><strong id="avg">—</strong><span class="muted">Средняя оценка</span></div>
+   </div>
+   <div style="overflow-x:auto"><table><thead><tr><th>№</th><th>Файл</th><th>Длительность</th><th>Оценка</th><th>Заключение</th></tr></thead>
+   <tbody id="hrows"><tr><td colspan="5" class="muted">Записей пока нет</td></tr></tbody></table></div>
+  </div>
+ </section>
+
+ <section class="panel" id="about">
+  <div class="card">
+   <h2>О проекте</h2>
+   <p>«ВЕРИТОН» — исследовательская система для выявления признаков синтетической речи, в том числе клонированного ИИ-голоса в мошеннических звонках.</p>
+   <h3>Дополнительная модель 2.2</h3><p>Профиль живой речи обучен на 20 подтверждённых записях: медианы и устойчивые масштабы девяти признаков, порог по 95-му процентилю расстояний при исключении одной записи. Это экспериментальная оценка отклонения, не вероятность синтеза. Независимой проверки нет.</p><h3>Как это работает</h3>
+   <ol>
+    <li>Запись нормализуется по громкости и разбирается в браузере на кадры.</li>
+    <li>Извлекаются 9 признаков: джиттер и шиммер основного тона, изменчивость интонации, верхняя граница спектра, спектральная плоскостность, доля энергии выше 6 кГц, разброс фонового шума, доля цифровой тишины, равномерность пауз.</li>
+    <li>Признаки стандартизуются и взвешиваются обученной моделью (логистическая регрессия); сумма вкладов даёт некалиброванный балл синтеза, 0–100.</li>
+    <li>Сайт показывает оценку, вклад каждого признака и спектрограмму. Решение принимает человек.</li>
+   </ol>
+   <div class="notice"><b>Важно.</b> Новая модель: 20 живых и 20 синтетических записей. Проверка с исключением одной записи: 38/40 верных при пороге 50. Каналы записи различаются; независимой проверки на новых голосах и генераторах нет. Балл не является вероятностью или доказательством.</div>
+  </div>
+ </section>
+</main>
+<footer>ВЕРИТОН · версия 3.0 · новый классификатор на 40 записях</footer>
+<script>
+"use strict";
+
+/* ============================================================
+   1. БАЗОВЫЙ УРОВЕНЬ: быстрое преобразование Фурье (radix-2)
+   ============================================================ */
+function fft(re, im){
+  const n = re.length;
+  for(let i=1, j=0; i<n; i++){
+    let bit = n>>1;
+    for(; j & bit; bit>>=1) j ^= bit;
+    j ^= bit;
+    if(i<j){ const tr=re[i]; re[i]=re[j]; re[j]=tr; const ti=im[i]; im[i]=im[j]; im[j]=ti; }
+  }
+  for(let len=2; len<=n; len<<=1){
+    const ang = -2*Math.PI/len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for(let i=0; i<n; i+=len){
+      let cr=1, ci=0;
+      for(let k=0; k<len/2; k++){
+        const ur=re[i+k], ui=im[i+k];
+        const xr=re[i+k+len/2], xi=im[i+k+len/2];
+        const vr = xr*cr - xi*ci, vi = xr*ci + xi*cr;
+        re[i+k]=ur+vr; im[i+k]=ui+vi;
+        re[i+k+len/2]=ur-vr; im[i+k+len/2]=ui-vi;
+        const nr = cr*wr - ci*wi; ci = cr*wi + ci*wr; cr = nr;
+      }
+    }
+  }
+}
+
+const hann = n => { const w = new Float64Array(n);
+  for(let i=0;i<n;i++) w[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/(n-1)); return w; };
+
+/* ============================================================
+   2. ПРЕДОБРАБОТКА
+   ============================================================ */
+function toMono(buf){
+  const n = buf.length, ch = buf.numberOfChannels;
+  const out = new Float32Array(n);
+  for(let c=0;c<ch;c++){ const d = buf.getChannelData(c); for(let i=0;i<n;i++) out[i]+=d[i]; }
+  if(ch>1) for(let i=0;i<n;i++) out[i]/=ch;
+  return out;
+}
+// Децимация с усреднением — для анализа основного тона на 8 кГц
+function decimate(x, factor){
+  const m = Math.floor(x.length/factor), out = new Float32Array(m);
+  for(let i=0;i<m;i++){ let s=0; for(let k=0;k<factor;k++) s+=x[i*factor+k]; out[i]=s/factor; }
+  return out;
+}
+
+/* ============================================================
+   3. ОСНОВНОЙ ТОН: нормированная автокорреляция
+   ============================================================ */
+function pitchTrack(x, sr){
+  const win = 512, hop = Math.round(sr*0.01);
+  const minLag = Math.floor(sr/400), maxLag = Math.floor(sr/70);
+  const f0 = [], conf = [], amp = [];
+  for(let p=0; p+win<=x.length; p+=hop){
+    let e0=0; for(let i=0;i<win;i++) e0 += x[p+i]*x[p+i];
+    if(e0 < 1e-9){ f0.push(0); conf.push(0); amp.push(0); continue; }
+    const R = new Float64Array(maxLag+2);
+    let best=0, bl=0;
+    for(let lag=minLag; lag<=maxLag && p+win+lag<=x.length; lag++){
+      let num=0, den=0;
+      for(let i=0;i<win;i++){ num += x[p+i]*x[p+i+lag]; den += x[p+i+lag]*x[p+i+lag]; }
+      const r = num/Math.sqrt(e0*den + 1e-12);
+      R[lag] = r;
+      if(r>best){ best=r; bl=lag; }
+    }
+    // Параболическая интерполяция вершины: целый лаг даёт шаг по частоте
+    // около 2 Гц, чего недостаточно для измерения джиттера.
+    let lagF = bl;
+    if(bl>minLag && bl<maxLag){
+      const a=R[bl-1], b=R[bl], c=R[bl+1], den=2*(2*b-a-c);
+      if(Math.abs(den)>1e-12){
+        const d=(c-a)/den;
+        if(Math.abs(d)<1) lagF = bl + d;
+      }
+    }
+    if(best>0.32 && lagF>0){
+      f0.push(sr/lagF); conf.push(best); amp.push(Math.sqrt(e0/win));
+    } else { f0.push(0); conf.push(0); amp.push(Math.sqrt(e0/win)); }
+  }
+  return {f0, conf, amp};
+}
+
+// Устойчивые озвученные участки: не короче 5 кадров подряд.
+// Границы участков дают ложные скачки тона, их в микроколебания включать нельзя.
+function voicedRuns(f0, minLen){
+  const runs = []; let st = -1;
+  for(let i=0;i<=f0.length;i++){
+    const on = i<f0.length && f0[i]>0;
+    if(on && st<0) st = i;
+    if(!on && st>=0){ if(i-st >= minLen) runs.push([st,i]); st = -1; }
+  }
+  return runs;
+}
+const MAXSTEP = 0.15;   // перепад тона больше 15 % — срыв слежения, а не джиттер
+
+// Локальный джиттер: средний относительный перепад периода между соседними кадрами
+function jitter(f0){
+  let s=0, n=0, sum=0;
+  for(const [a,b] of voicedRuns(f0,5)){
+    for(let i=a+1;i<b;i++){
+      const p1 = 1/f0[i-1], p2 = 1/f0[i];
+      if(Math.abs(p2-p1)/((p1+p2)/2) > MAXSTEP) continue;
+      s += Math.abs(p2-p1); sum += p2; n++;
+    }
+  }
+  return n>=10 ? (s/n)/(sum/n) : null;
+}
+// Шиммер: средний перепад амплитуды между соседними озвученными кадрами, в дБ
+function shimmer(f0, amp){
+  let s=0, n=0;
+  for(const [a,b] of voicedRuns(f0,5)){
+    for(let i=a+1;i<b;i++){
+      if(amp[i]<1e-6 || amp[i-1]<1e-6) continue;
+      const d = Math.abs(20*Math.log10(amp[i]/amp[i-1]));
+      if(d > 12) continue;                 // скачок громкости — это смена звука, не шиммер
+      s += d; n++;
+    }
+  }
+  return n>=10 ? s/n : null;
+}
+
+/* ============================================================
+   4. СПЕКТРАЛЬНЫЕ ПРИЗНАКИ
+   ============================================================ */
+function spectral(x, sr){
+  const N = 1024, hop = Math.round(sr*0.012), w = hann(N);
+  const cols = [], flat = [], roll = [], hf = [];
+  const re = new Float64Array(N), im = new Float64Array(N);
+  for(let p=0; p+N<=x.length; p+=hop){
+    for(let i=0;i<N;i++){ re[i]=x[p+i]*w[i]; im[i]=0; }
+    fft(re,im);
+    const half = N>>1, mag = new Float64Array(half);
+    let tot=0;
+    for(let i=0;i<half;i++){ mag[i]=Math.sqrt(re[i]*re[i]+im[i]*im[i]); tot+=mag[i]; }
+    cols.push(mag);
+    if(tot < 1e-6) continue;                         // тишина — в статистику не берём
+    // спектральная плоскостность
+    let lg=0, ar=0;
+    for(let i=1;i<half;i++){ lg += Math.log(mag[i]+1e-12); ar += mag[i]; }
+    flat.push(Math.exp(lg/(half-1)) / (ar/(half-1) + 1e-12));
+    // частота спада 95 % энергии
+    let acc=0, lim=0.95*tot, k=0;
+    for(k=0;k<half;k++){ acc+=mag[k]; if(acc>=lim) break; }
+    roll.push(k*sr/N);
+    // доля энергии выше 6 кГц
+    const b6 = Math.floor(6000*N/sr);
+    let e=0; for(let i=b6;i<half;i++) e+=mag[i];
+    hf.push(e/tot);
+  }
+  return {cols, N, hop,
+    flatness: mean(flat), rolloff: median(roll), hfRatio: mean(hf)};
+}
+
+/* ============================================================
+   5. ПАУЗЫ И ФОНОВЫЙ ШУМ
+   ============================================================ */
+function silenceStats(x, sr){
+  const win = Math.round(sr*0.02), hop = win;
+  const db = [];
+  for(let p=0; p+win<=x.length; p+=hop){
+    let s=0; for(let i=0;i<win;i++) s += x[p+i]*x[p+i];
+    db.push(10*Math.log10(s/win + 1e-14));
+  }
+  const sorted = [...db].sort((a,b)=>a-b);
+  const floor = sorted[Math.floor(sorted.length*0.10)];
+  const peak  = sorted[Math.floor(sorted.length*0.95)];
+  const thr = Math.min(floor + 10, peak - 25);
+
+  // разброс уровня в паузах: у живой записи есть фон комнаты, у синтеза — «стерильная» тишина
+  const quiet = db.filter(v => v < thr);
+  const floorSd = quiet.length > 8 ? std(quiet) : null;
+  // доля кадров с цифровой тишиной
+  const digital = db.filter(v => v < -75).length / db.length;
+
+  // длительности пауз
+  const runs = []; let cur = 0;
+  for(const v of db){ if(v < thr){ cur++; } else { if(cur) runs.push(cur*0.02); cur = 0; } }
+  if(cur) runs.push(cur*0.02);
+  const breath = runs.filter(d => d >= 0.12 && d <= 1.2);
+  // равномерность пауз: коэффициент вариации
+  const cv = breath.length >= 3 ? std(breath)/mean(breath) : null;
+  return {floorSd, digital, pauseCv: cv, pauseCount: breath.length,
+          speechDb: peak - floor};
+}
+
+/* ============================================================
+   6. СТАТИСТИКА
+   ============================================================ */
+const mean = a => a.length ? a.reduce((s,v)=>s+v,0)/a.length : null;
+const std  = a => { if(a.length<2) return 0; const m = mean(a);
+  return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/(a.length-1)); };
+const median = a => { if(!a.length) return null; const s=[...a].sort((x,y)=>x-y);
+  const h = s.length>>1; return s.length%2 ? s[h] : (s[h-1]+s[h])/2; };
+
+/* ============================================================
+   7. ОЦЕНКА ПРИЗНАКОВ
+   Каждый признак → подозрительность 0..1 с явным порогом.
+   На этапе 2 веса заменяются обученными.
+   ============================================================ */
+// кусочно-линейное отображение: value → 0..1
+function ramp(v, safe, bad){
+  if(v === null || v === undefined || !isFinite(v)) return null;
+  const t = (v - safe)/(bad - safe);
+  return Math.max(0, Math.min(1, t));
+}
+
+/* Новая логистическая регрессия: 20 REAL + 20 SYNTHETIC. */
+const MODEL = {"K": ["jitter", "shimmer", "f0sd", "rolloff", "flatness", "hfRatio", "floorSd", "digital", "pauseCv"], "mu": [0.013494602373793501, 1.1429917540990968, 71.27224090416017, 3.8580966742677356, -1.3110413215174406, -0.8776830040478902, 1.136277568647365, -2.317055140418103, 0.5614010176223266], "sd": [0.004374100705308008, 0.27260466497046776, 23.935420049829773, 0.22329732186376006, 0.632107912278997, 0.29521183283441205, 0.4037906018930092, 0.9593149518502774, 0.15602398524571973], "w": [0.6668856566994672, 0.26574279267671647, -0.21989629964913462, -0.26970414978470636, 0.8224014425790211, -0.07324556611531312, 1.302948727899444, 1.3237932642600607, -0.16711534456137642], "b": -0.050372985439970853, "med": [0.013529, 1.1573904735007245, 66.76272395391251, 3.82473208311109, -1.0819196649162355, -0.8269359036054232, 1.3343560447146579, -2.0361565629094103, 0.5789277090250995]};
+const FEATMETA = [{"key": "jitter", "name": "Джиттер основного тона", "note": "Кадровые колебания высоты голоса. Измеряется по оценке основного тона, поэтому зависит и от интонации.", "norm": "Диапазон 10–90% новой выборки: живые 0.007632–0.01464; синтез 0.01244–0.02039 (исходные единицы CSV)"}, {"key": "shimmer", "name": "Шиммер амплитуды", "note": "Колебания громкости соседних кадров озвученной речи.", "norm": "Диапазон 10–90% новой выборки: живые 0.6212–1.346; синтез 1.003–1.47 (исходные единицы CSV)"}, {"key": "f0sd", "name": "Изменчивость интонации", "note": "Разброс высоты основного тона по записи.", "norm": "Диапазон 10–90% новой выборки: живые 64.19–109; синтез 41.13–69.54 (исходные единицы CSV)"}, {"key": "rolloff", "name": "Верхняя граница спектра", "note": "Частота, ниже которой лежит 95 % энергии спектра. Зависит от микрофона и канала связи.", "norm": "Диапазон 10–90% новой выборки: живые 3323–1.617e+04; синтез 4495–1.075e+04 (исходные единицы CSV)"}, {"key": "flatness", "name": "Спектральная плоскостность", "note": "Соотношение шумовой и тональной составляющих спектра.", "norm": "Диапазон 10–90% новой выборки: живые 0.002512–0.2286; синтез 0.07207–0.1299 (исходные единицы CSV)"}, {"key": "hfRatio", "name": "Доля энергии выше 6 кГц", "note": "Энергия шипящих, придыхания и шума в верхних частотах.", "norm": "Диапазон 10–90% новой выборки: живые 0.0366–0.2659; синтез 0.1044–0.2438 (исходные единицы CSV)"}, {"key": "floorSd", "name": "Разброс фонового шума", "note": "Колебания уровня шума в паузах между словами.", "norm": "Диапазон 10–90% новой выборки: живые 3.239–7.598; синтез 25.23–39.47 (исходные единицы CSV)"}, {"key": "digital", "name": "Доля цифровой тишины", "note": "Доля кадров с практически нулевым уровнем сигнала.", "norm": "Диапазон 10–90% новой выборки: живые 0–0.002439; синтез 0.01933–0.05378 (исходные единицы CSV)"}, {"key": "pauseCv", "name": "Равномерность пауз", "note": "Коэффициент вариации длительностей пауз между фразами.", "norm": "Диапазон 10–90% новой выборки: живые 0.4881–0.7103; синтез 0.2709–0.7271 (исходные единицы CSV)"}];
+const FMT = {jitter:v=>(v*100).toFixed(2)+" %",shimmer:v=>v.toFixed(2)+" дБ",f0sd:v=>v.toFixed(1)+" Гц",rolloff:v=>(v/1000).toFixed(2)+" кГц",flatness:v=>v.toFixed(4),hfRatio:v=>(v*100).toFixed(2)+" %",floorSd:v=>v.toFixed(2)+" дБ",digital:v=>(v*100).toFixed(2)+" %",pauseCv:v=>v.toFixed(3)};
+function tfeat(k, v){
+  if(v === null || v === undefined || !isFinite(v)) return null;
+  if(k === "digital") return Math.log10(v + 1e-4);
+  if(k === "rolloff") return Math.log10(v);
+  if(k === "flatness" || k === "hfRatio" || k === "floorSd") return Math.log10(v + 1e-6);
+  return v;
+}
+const sigmoid = t => 1/(1+Math.exp(-t));
+
+const LIVE = {"keys": ["jitter", "shimmer", "f0sd", "rolloff", "flatness", "hfRatio", "floorSd", "digital", "pauseCv"], "center": [0.0093445, 1.116069, 82.6794985, 3.8731870896151186, -1.4912924261940708, -0.9298492720345009, 0.7086991524555738, -2.8119090510468796, 0.599408], "scale": [0.0033188001, 0.14603535869999992, 22.233609266399988, 0.40830315185483623, 1.2092889930880233, 0.4425280689713489, 0.1929715234988788, 0.31137554937585793, 0.09422664299999987], "threshold": 2.2644259034488856, "n": 20, "sampleRates": [48000.0], "loo": [2.083963827934683, 0.9830126286068582, 1.6976978136734306, 0.9568081334675793, 1.5830080285954866, 1.598737241337942, 1.638773950359595, 2.242970818098354, 1.6522677311991047, 0.7144858933685075, 1.212200359764437, 2.6720725251089763, 1.6836976218310789, 0.8652763983449191, 1.405227385211367, 1.136077512692355, 1.6394085898689095, 0.798023976406041, 1.7583647280908745, 1.2910260946228684]};
+function liveDistance(F){
+ if(!LIVE.sampleRates.includes(F.sampleRate)||F.duration<3||F.voicedRatio<0.15)return null;
+ const z=LIVE.keys.map((k,i)=>{const v=tfeat(k,F[k]);return Number.isFinite(v)?((v-LIVE.center[i])/LIVE.scale[i])**2:null;}).filter(v=>v!==null);
+ return z.length>=5?Math.sqrt(z.reduce((a,b)=>a+b,0)/z.length):null;
+}
+
+function evaluate(F){
+  const S = []; let logit = MODEL.b, measured = 0;
+  MODEL.K.forEach((k,i) => {
+    const m = FEATMETA[i];
+    const raw = tfeat(k, F[k]);
+    const x = Number.isFinite(raw) ? raw : null;
+    const xi = x === null ? MODEL.med[i] : x;
+    const contrib = MODEL.w[i]*(xi - MODEL.mu[i])/MODEL.sd[i];
+    logit += contrib; if(x !== null) measured++;
+    S.push({key:k, name:m.name, weight:MODEL.w[i], value:F[k], fmt:FMT[k],
+            norm:m.norm, note:m.note, contrib: x === null ? null : contrib,
+            susp: x === null ? null : Math.max(0, Math.min(1, 0.5 + contrib/3))});
+  });
+  const score = measured >= 5 && F.duration >= 3 && F.voicedRatio >= 0.15 ? Math.round(100*sigmoid(logit)) : null;
+  return {items:S, score, coverage:measured, liveDistance:liveDistance(F)};
+}
+
+/* ============================================================
+   8. РАЗБОР ЗАПИСИ
+   ============================================================ */
+const MAXSEC = 30;
+const ANALYSIS_SR = 48000;   // единая частота анализа, Гц
+
+async function resampleTo(x, from, to){
+  const n = Math.max(1, Math.round(x.length*to/from));
+  const off = new OfflineAudioContext(1, n, to);
+  const b = off.createBuffer(1, x.length, from);
+  b.copyToChannel(x, 0);
+  const src = off.createBufferSource();
+  src.buffer = b; src.connect(off.destination); src.start();
+  const out = await off.startRendering();
+  return out.getChannelData(0).slice();
+}
+
+/* Собираем WAV из того самого массива, который пошёл в анализ.
+   Нужно для проверки: слышит ли программа звук вообще. */
+function makeWav(x, sr){
+  const n = x.length, b = new ArrayBuffer(44 + n*2), v = new DataView(b);
+  const ws = (o,s) => { for(let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
+  ws(0,"RIFF"); v.setUint32(4, 36+n*2, true); ws(8,"WAVEfmt ");
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true);
+  v.setUint16(32,2,true); v.setUint16(34,16,true);
+  ws(36,"data"); v.setUint32(40, n*2, true);
+  for(let i=0;i<n;i++){
+    let s = Math.max(-1, Math.min(1, x[i]));
+    v.setInt16(44+i*2, s<0 ? s*0x8000 : s*0x7FFF, true);
+  }
+  return new Blob([b], {type:"audio/wav"});
+}
+
+let lastUrl = null;
+function showPlayback(x, sr, peak){
+  const box = document.getElementById("playback");
+  const pl  = document.getElementById("player");
+  if(lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = URL.createObjectURL(makeWav(x, sr));
+  pl.src = lastUrl;
+  const db = peak > 0 ? (20*Math.log10(peak)).toFixed(1) : null;
+  let note;
+  if(peak === 0)        note = "Сигнал полностью пустой — микрофон или файл не дали ничего.";
+  else if(peak < 0.005) note = "Уровень крайне низкий — похоже, микрофон почти ничего не поймал.";
+  else if(peak < 0.05)  note = "Уровень низкий, но звук есть. Говорите ближе к микрофону.";
+  else                  note = "Уровень нормальный.";
+  document.getElementById("plevel").textContent =
+    `Длительность ${(x.length/sr).toFixed(1)} с · частота ${sr} Гц · пик ${db===null?"—":db+" дБ"}. ${note}`
+    + (peak > 0 ? " Громкость выровнена, поэтому тихая запись звучит громче оригинала." : "");
+  box.classList.remove("hidden");
+}
+
+async function analyze(arrayBuffer, sourceName){
+  const ctx = new (window.AudioContext || window.webkitAudioContext)({sampleRate:48000});
+  let buf;
+  try {
+    buf = await ctx.decodeAudioData(arrayBuffer);
+  } catch(e) {
+    await ctx.close();
+    throw new Error("Этот браузер не смог прочитать формат файла. Если это голосовое из Telegram (.ogg), откройте страницу в Chrome — Safari формат OGG не поддерживает. Либо сконвертируйте запись в .wav или .m4a.");
+  }
+  await ctx.close();
+
+  // Весь анализ ведётся на одной и той же частоте дискретизации. Иначе одна и та же
+  // запись даёт разные «верхнюю границу спектра», «долю энергии выше 6 кГц» и т.п.
+  // в зависимости от того, в каком формате и с какой частотой она сохранена.
+  let sr = buf.sampleRate;
+  let x = toMono(buf);
+  if(x.length > sr*MAXSEC) x = x.slice(0, Math.round(sr*MAXSEC));
+  if(sr !== ANALYSIS_SR){ x = await resampleTo(x, sr, ANALYSIS_SR); sr = ANALYSIS_SR; }
+
+  // нормализация по пику
+  let pk = 0; for(let i=0;i<x.length;i++){ const a = Math.abs(x[i]); if(a>pk) pk=a; }
+  if(pk > 0) for(let i=0;i<x.length;i++) x[i] /= pk;
+
+  // Плеер показываем до всех проверок: если анализ дальше упадёт,
+  // пользователь всё равно услышит, что именно попало на вход.
+  showPlayback(x, sr, pk);
+
+  if(pk < 0.0001) throw new Error("Сигнал отсутствует или слишком слабый.");
+  if(x.length < sr*0.6) throw new Error("Запись короче 0,6 секунды — признаки не измеримы.");
+
+  // основной тон — на 8 кГц
+  const fac = Math.max(1, Math.round(sr/8000));
+  const xs = fac>1 ? decimate(x, fac) : x, srs = sr/fac;
+  const pt = pitchTrack(xs, srs);
+
+  const voiced = pt.f0.filter(v=>v>0);
+  const sp = spectral(x, sr);
+  const sl = silenceStats(x, sr);
+
+  const F = {
+    jitter: jitter(pt.f0),
+    shimmer: shimmer(pt.f0, pt.amp),
+    f0sd: voiced.length>10 ? std(voiced) : null,
+    f0mean: voiced.length>10 ? mean(voiced) : null,
+    voicedRatio: pt.f0.length ? voiced.length/pt.f0.length : 0,
+    rolloff: sp.rolloff, flatness: sp.flatness, hfRatio: sp.hfRatio,
+    floorSd: sl.floorSd, digital: sl.digital, pauseCv: sl.pauseCv,
+    pauseCount: sl.pauseCount, dynRange: sl.speechDb,
+    duration: x.length/sr, sampleRate: sr, source: sourceName
+  };
+
+  // Без озвученной речи признаки голоса не определены. Без этой проверки
+  // тишина или музыка дали бы ложное заключение о синтезе.
+  if(F.voicedRatio < 0.05 || F.f0mean === null)
+    throw new Error("в записи не обнаружена речь — признаки голоса не измеримы");
+
+  return {F, verdict: evaluate(F), spec: sp, sr, dur: x.length/sr};
+}
+
+
+/* ============================================================
+   9. ОТРИСОВКА
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const history = [];
+
+document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".panel").forEach(x => x.classList.toggle("active", x.id === b.dataset.tab));
+  if(b.dataset.tab === "analyze" && window.__R) drawSpec(window.__R.spec, window.__R.sr, window.__R.dur);
+}));
+
+function drawSpec(sp, sr, dur){
+  const cv = $("#spec");
+  const W = cv.clientWidth, H = 260;
+  if(!W) return;
+  cv.width = W*devicePixelRatio; cv.height = H*devicePixelRatio;
+  const g = cv.getContext("2d"); g.scale(devicePixelRatio, devicePixelRatio);
+  g.fillStyle = "#1C2028"; g.fillRect(0,0,W,H);
+  const cols = sp.cols; if(!cols.length) return;
+  const bins = Math.floor(cols[0].length*0.72);
+  const img = g.createImageData(Math.round(W*devicePixelRatio), Math.round(H*devicePixelRatio));
+  const IW = img.width, IH = img.height;
+  for(let px=0; px<IW; px++){
+    const c = cols[Math.min(cols.length-1, Math.floor(px*cols.length/IW))];
+    for(let py=0; py<IH; py++){
+      const b = Math.floor((1 - py/IH)*bins);
+      const db = 20*Math.log10(c[b] + 1e-9);
+      let t = (db + 78)/62; t = Math.max(0, Math.min(1, t));
+      const o = (py*IW + px)*4;
+      img.data[o]   = 28 + t*t*228;
+      img.data[o+1] = 32 + t*168;
+      img.data[o+2] = 40 + t*190;
+      img.data[o+3] = 255;
+    }
+  }
+  g.setTransform(1,0,0,1,0,0); g.putImageData(img, 0, 0); g.scale(devicePixelRatio, devicePixelRatio);
+  g.fillStyle = "rgba(230,235,240,.8)"; g.font = "11px ui-monospace, monospace";
+  const top = (sr/2)*0.72;
+  for(let f=2000; f<top; f+=2000){
+    const y = H - (f/top)*H;
+    g.fillRect(0, y, 16, 1);
+    g.fillText((f/1000)+"к", 20, y+4);
+  }
+  $("#spectxt").textContent = dur.toFixed(1)+" с · 0–"+(top/1000).toFixed(1)+" кГц";
+}
+
+const level = s => s < .34 ? "ok" : s < .67 ? "mid" : "bad";
+const COLOR = {ok:"var(--green)", mid:"var(--amber)", bad:"var(--red)", na:"var(--muted)"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function verdictOf(sc){
+  if(sc === null) return {k:"na", t:"Недостаточно данных", p:"Недостаточно измеримых признаков — попробуйте более длинную запись с речью.", short:"Недостаточно данных"};
+  if(sc < 34) return {k:"ok", t:"Признаков синтеза не обнаружено", p:"Низкий балл модели не подтверждает подлинность.", short:"Признаков нет"};
+  if(sc < 67) return {k:"mid", t:"Есть отклонения", p:"Часть признаков нетипична для живой речи. Возможен синтез, сжатие или запись через телефонный канал.", short:"Есть отклонения"};
+  return {k:"bad", t:"Выраженные признаки синтеза", p:"Высокий балл модели не доказывает искусственное происхождение записи.", short:"Вероятен синтез"};
+}
+
+function render(R, name){
+  const V = R.verdict, sc = V.score, vd = verdictOf(sc), col = COLOR[vd.k];
+  $("#out").classList.remove("hidden");
+  $("#src").textContent = name;
+  $("#score").textContent = sc === null ? "—" : sc;
+  $("#score").style.color = col;
+  const bar = $("#arc"); bar.style.background = col; bar.style.width = (sc||0)+"%";
+  $("#label").textContent = vd.t; $("#label").style.color = col;
+  $("#sub").textContent = vd.p;
+
+  const F = R.F;
+  $("#truth").value = "UNKNOWN";
+  $("#meta").innerHTML = [
+    "длительность "+F.duration.toFixed(1)+" с",
+    "частота записи "+(F.sampleRate/1000).toFixed(1)+" кГц",
+    "озвученных кадров "+Math.round(F.voicedRatio*100)+" %",
+    F.f0mean ? "средний тон "+Math.round(F.f0mean)+" Гц" : "тон не определён",
+    "пауз "+F.pauseCount, "измерено "+V.coverage+" из 9 признаков"
+  ].map(t => "<span>"+t+"</span>").join("");
+
+  const host = $("#feats"); host.innerHTML = "";
+  for(const it of V.items){
+    const s = it.susp;
+    const c0 = it.contrib;
+    const k = c0 === null ? "na" : c0 > .5 ? "bad" : c0 < -.5 ? "ok" : "mid";
+    const tag = c0 === null ? "нет данных" : c0 > .5 ? "в сторону синтеза" : c0 < -.5 ? "в сторону живой речи" : "нейтрально";
+    const val = it.value === null || !isFinite(it.value) ? "не измерен" : it.fmt(it.value);
+    const d = document.createElement("div"); d.className = "feat";
+    d.innerHTML =
+      '<div class="fname">'+it.name+'<span class="pill '+k+'">'+tag+'</span></div>'+
+      '<div class="fval">'+val+'</div>'+
+      '<div class="fbar"><i style="width:'+(c0===null?0:Math.min(100,Math.abs(c0)/2*100))+'%;background:'+COLOR[k]+'"></i></div>'+
+      '<div class="fnote">'+it.note+' <span>('+it.norm+')</span></div>';
+    host.appendChild(d);
+  }
+
+  const w = [];
+  if(F.duration < 3) w.push("запись короче трёх секунд — статистика признаков ненадёжна");
+  if(F.voicedRatio < 0.15) w.push("мало озвученной речи — признаки тона измерены по малой выборке");
+  if(F.rolloff && F.rolloff < 4200) w.push("спектр обрезан около "+(F.rolloff/1000).toFixed(1)+" кГц: похоже на телефонный канал, часть верхнечастотных признаков недостоверна");
+  $("#warn").innerHTML = w.length
+    ? "<b>Ограничения этого измерения:</b> "+w.join("; ")+"."
+    : "<b>Как читать результат.</b> Оценка — некалиброванный балл предварительной модели, а не доказательство. Решение принимает человек.";
+
+  const ld=V.liveDistance;
+  $("#liveResult").textContent=ld===null?"Профиль живой речи: недостаточно сопоставимых данных (частота, длительность или признаки).":"Профиль живой речи (20 записей): "+(ld>LIVE.threshold?"повышенное отклонение":"в пределах экспериментального порога")+" · расстояние "+ld.toFixed(2)+" / порог "+LIVE.threshold.toFixed(2)+". Это не определяет происхождение голоса и не отменяет оценку классификатора.";
+  history.push({name, dur:F.duration, sc, vd});
+  renderHistory();
+  drawSpec(R.spec, R.sr, R.dur);
+  window.__R = R;
+}
+
+function renderHistory(){
+  const sc = history.filter(h => h.sc !== null);
+  $("#cnt").textContent = history.length;
+  $("#cntSusp").textContent = history.filter(h => h.sc !== null && h.sc >= 34).length;
+  $("#avg").textContent = sc.length ? Math.round(sc.reduce((s,h)=>s+h.sc,0)/sc.length) : "—";
+  $("#hrows").innerHTML = history.length ? history.map((h,i) =>
+    "<tr><td>"+(i+1)+"</td><td>"+esc(h.name)+"</td><td>"+h.dur.toFixed(1)+" с</td><td>"+(h.sc===null?"—":h.sc)+
+    '</td><td><span class="pill '+h.vd.k+'" style="margin-left:0">'+h.vd.short+"</span></td></tr>").join("")
+    : '<tr><td colspan="5" class="muted">Записей пока нет</td></tr>';
+}
+
+/* ============================================================
+   10. ЭКСПОРТ ДАННЫХ ДЛЯ ОБУЧЕНИЯ
+   ============================================================ */
+const COLS = ["jitter","shimmer","f0sd","f0mean","voicedRatio","rolloff",
+              "flatness","hfRatio","floorSd","digital","pauseCv","duration","sampleRate"];
+function download(text, name, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$("#csv").onclick = () => {
+  const F = window.__R.F;
+  const head = ["file","label"].concat(COLS).join(",");
+  const row  = ['"'+(F.source||"").replace(/"/g, '""')+'"', $("#truth").value]
+    .concat(COLS.map(k => F[k]===null||F[k]===undefined ? "" : (+F[k]).toFixed(6))).join(",");
+  download(head+"\n"+row+"\n", "priznaki.csv", "text/csv");
+};
+$("#json").onclick = () => {
+  const R = window.__R;
+  const rep = {
+    версия: "3.0", профиль_живой_речи: {расстояние:R.verdict.liveDistance, порог:LIVE.threshold, записей:LIVE.n}, метка: $("#truth").value, файл: R.F.source, оценка: R.verdict.score, признаки: R.F,
+    разбор: R.verdict.items.map(i => ({признак:i.name, значение:i.value,
+      вклад:i.contrib, вес:i.weight, норма:i.norm}))
+  };
+  download(JSON.stringify(rep, null, 2), "otchet.json", "application/json");
+};
+$("#again").onclick = () => {
+  $("#out").classList.add("hidden");
+  setStatus("");
+  scrollTo({top:0, behavior:"smooth"});
+};
+
+/* ============================================================
+   11. ВВОД
+   ============================================================ */
+const st = $("#status");
+function setStatus(t, err){ st.textContent = t; st.classList.toggle("err", !!err); }
+
+let busy = false;
+async function handle(file){
+  if(busy) return;
+  busy = true;
+  $("#pick").disabled = true; $("#rec").disabled = true;
+  $("#out").classList.add("hidden"); $("#playback").classList.add("hidden"); window.__R = null;
+  try{
+    setStatus("Чтение файла…");
+    const ab = await file.arrayBuffer();
+    setStatus("Разбор сигнала — это занимает несколько секунд…");
+    await new Promise(r => setTimeout(r, 40));
+    const R = await analyze(ab, file.name || "запись");
+    render(R, file.name || "запись с микрофона");
+    setStatus("");
+    $("#out").scrollIntoView({behavior:"smooth", block:"start"});
+  }catch(e){
+    setStatus("Не удалось разобрать запись: " + (e.message || e), true);
+  } finally { busy = false; $("#pick").disabled = false; $("#rec").disabled = false; }
+}
+
+$("#pick").onclick = () => $("#file").click();
+$("#file").onchange = e => { if(e.target.files[0]) handle(e.target.files[0]); e.target.value = ""; };
+
+const drop = $("#drop");
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if(f) handle(f); });
+
+let mr = null, chunks = [];
+const recBtn = $("#rec");
+recBtn.onclick = async () => {
+  if(mr && mr.state === "recording"){ mr.stop(); return; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false }});
+    mr = new MediaRecorder(stream); chunks = [];
+    mr.ondataavailable = e => chunks.push(e.data);
+    mr.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recBtn.textContent = "Записать с микрофона";
+      const blob = new Blob(chunks, {type: mr.mimeType});
+      blob.name = "запись с микрофона";
+      handle(blob);
+    };
+    mr.start();
+    recBtn.textContent = "Остановить запись";
+    setStatus("Идёт запись. Говорите 10–15 секунд, затем остановите.");
+  }catch(e){
+    setStatus("Микрофон недоступен: " + (e.message || e), true);
+  }
+};
+
+addEventListener("resize", () => { if(window.__R) drawSpec(window.__R.spec, window.__R.sr, window.__R.dur); });
+</script>
+</body>
+</html>
