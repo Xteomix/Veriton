@@ -83,6 +83,7 @@ select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;b
 <main>
  <nav class="nav">
   <button class="active" data-tab="analyze">Анализ записи</button>
+  <button data-tab="batch">Пакетный анализ</button>
   <button data-tab="history">История</button>
   <button data-tab="about">О проекте</button>
  </nav>
@@ -147,7 +148,15 @@ select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;b
   </div>
  </section>
 
- <section class="panel" id="history">
+ <section class="panel" id="batch"><div class="card">
+<h2>Пакетный анализ · исследовательский режим</h2><p class="muted">Файлы обрабатываются локально, последовательно. Анализируются первые 30 секунд каждой записи. Модель 3.1 без изменений.</p>
+<label>Истинная метка партии: <select id="batchTruth"><option value="UNKNOWN">Неизвестно</option><option value="LIVE">Живая речь</option><option value="SYNTH">Синтез</option></select></label>
+<div class="btns"><button class="btn primary" id="batchPick">Выбрать аудиофайлы</button><button class="btn" id="batchStop" disabled>Остановить</button><button class="btn" id="batchCSV" disabled>CSV</button><button class="btn" id="batchJSON" disabled>JSON</button></div>
+<input id="batchFiles" type="file" multiple accept="audio/*,.wav,.mp3,.ogg,.opus,.m4a,.flac" style="display:none">
+<progress id="batchProgress" value="0" max="1" style="width:100%"></progress><p id="batchStatus" aria-live="polite">Выберите файлы одной категории.</p><p id="batchStats"></p>
+<div style="overflow-x:auto;max-height:480px"><table><thead><tr><th>Файл</th><th>Метка</th><th>Балл</th><th>Заключение / ошибка</th></tr></thead><tbody id="batchRows"></tbody></table></div>
+</div></section>
+<section class="panel" id="history">
   <div class="card">
    <h2>История анализов</h2>
    <p class="muted">Записи, проверенные в текущем сеансе страницы. После обновления страницы список очищается.</p>
@@ -176,7 +185,7 @@ select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;b
   </div>
  </section>
 </main>
-<footer>ВЕРИТОН · версия 3.1 · экспериментальный классификатор</footer>
+<footer>ВЕРИТОН · 4.0 Alpha 1 · модель 3.1</footer>
 <script>
 "use strict";
 
@@ -477,7 +486,7 @@ function showPlayback(x, sr, peak){
   box.classList.remove("hidden");
 }
 
-async function analyze(arrayBuffer, sourceName){
+async function analyze(arrayBuffer, sourceName, playback=true){
   const ctx = new (window.AudioContext || window.webkitAudioContext)({sampleRate:48000});
   let buf;
   try {
@@ -502,7 +511,7 @@ async function analyze(arrayBuffer, sourceName){
 
   // Плеер показываем до всех проверок: если анализ дальше упадёт,
   // пользователь всё равно услышит, что именно попало на вход.
-  showPlayback(x, sr, pk);
+  if(playback) showPlayback(x, sr, pk);
 
   if(pk < 0.0001) throw new Error("Сигнал отсутствует или слишком слабый.");
   if(x.length < sr*0.6) throw new Error("Запись короче 0,6 секунды — признаки не измеримы.");
@@ -749,6 +758,47 @@ recBtn.onclick = async () => {
 };
 
 addEventListener("resize", () => { if(window.__R) drawSpec(window.__R.spec, window.__R.sr, window.__R.dur); });
+
+let batchRunning=false, batchCancel=false, batchResults=[];
+const batchKeys=[...MODEL.K,'f0mean','voicedRatio','pauseCount','dynRange','duration','sampleRate'];
+function batchUpdate(){
+ const valid=batchResults.filter(r=>Number.isFinite(r.score));
+ const known=valid.filter(r=>r.label!=="UNKNOWN");
+ const correct=known.filter(r=>(r.score>=50)===(r.label==="SYNTH")).length;
+ const live=known.filter(r=>r.label==="LIVE"), synth=known.filter(r=>r.label==="SYNTH");
+ const rate=(n,d)=>d?(100*n/d).toFixed(1)+"%":"—";
+ $("#batchStats").textContent=`Оценок: ${valid.length}; без оценки: ${batchResults.length-valid.length}; ошибки: ${batchResults.filter(r=>r.error).length}. При пороге 50: точность ${rate(correct,known.length)}, распознавание живой речи ${rate(live.filter(r=>r.score<50).length,live.length)}, синтеза ${rate(synth.filter(r=>r.score>=50).length,synth.length)}.`;
+}
+async function runBatch(files){
+ if(batchRunning||busy||(mr&&mr.state==="recording")||!files.length)return;
+ batchRunning=true; batchCancel=false; busy=true;
+ const label=$("#batchTruth").value;
+ for(const id of ["batchPick","batchTruth","pick","rec","batchCSV","batchJSON"]) $("#"+id).disabled=true;
+ $("#batchStop").disabled=false;
+ const progress=$("#batchProgress"); progress.max=files.length;progress.value=0;
+ let done=0;
+ try{
+ for(const file of files){
+ if(batchCancel)break;
+ $("#batchStatus").textContent=`Обработка ${done+1} из ${files.length}: ${file.name}`;
+ await new Promise(r=>setTimeout(r,20));
+ let row={file:file.name,label,score:null,features:null,error:null,model:"3.1"};
+ try{const R=await analyze(await file.arrayBuffer(),file.name,false);row.score=R.verdict.score;row.features=R.F;row.coverage=R.verdict.coverage;row.contributions=R.verdict.items.map(i=>({key:i.key,value:i.value,weight:i.weight,contribution:i.contrib}));}
+ catch(e){row.error=String(e.message||e);}
+ batchResults.push(row);
+ const tr=document.createElement("tr");
+ for(const value of [row.file,row.label,row.score??"—",row.error|| (row.score===null?"Недостаточно данных":row.score<35?"Скорее живая речь":row.score<65?"Неоднозначно":"Признаки синтеза")]){const td=document.createElement("td");td.textContent=value;tr.appendChild(td);}
+ $("#batchRows").appendChild(tr);progress.value=++done;batchUpdate();
+ }
+ }finally{batchRunning=false;busy=false;$("#batchStop").disabled=true;for(const id of ["batchPick","batchTruth","pick","rec"])$("#"+id).disabled=false;for(const id of ["batchCSV","batchJSON"])$("#"+id).disabled=!batchResults.length;$("#batchStatus").textContent=`${batchCancel?"Остановлено":"Завершено"}: ${done} из ${files.length}. Всего в сеансе: ${batchResults.length}.`;}
+}
+$("#batchPick").onclick=()=>$("#batchFiles").click();
+$("#batchFiles").onchange=e=>{const files=Array.from(e.target.files);e.target.value="";runBatch(files);};
+$("#batchStop").onclick=()=>{batchCancel=true;$("#batchStop").disabled=true;};
+$("#batchJSON").onclick=()=>download(JSON.stringify(batchResults,null,2),"veriton_batch.json","application/json");
+function batchCSVCell(v){let s=String(v??"");if(typeof v==="string"&&/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+$("#batchCSV").onclick=()=>{const rows=[["file","label","score","model","error","coverage",...batchKeys],...batchResults.map(r=>[r.file,r.label,r.score,r.model,r.error,r.coverage,...batchKeys.map(k=>r.features?.[k])])];download("\uFEFF"+rows.map(r=>r.map(batchCSVCell).join(",")).join("\r\n"),"veriton_batch.csv","text/csv;charset=utf-8");};
+
 </script>
 </body>
 </html>
