@@ -73,6 +73,7 @@ ol{padding-left:20px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30px;max-width:760px;margin:auto}
 @media(max-width:650px){.steps,.stats{grid-template-columns:1fr}.card{padding:17px}.hero{margin-top:28px}th:nth-child(3),td:nth-child(3){display:none}}
 select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;background:white;color:var(--ink)}
+.frag-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}.frag-controls .btn{margin-top:0}.frag-scroll{overflow-x:auto;max-height:340px}.frag-table td,.frag-table th{display:table-cell!important;white-space:nowrap}.frag-table td:last-child{white-space:normal;min-width:140px}.frag-wave{position:relative;margin:16px 0 8px}.frag-wave canvas{height:170px;background:#f4f7fb;cursor:crosshair}.frag-legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:var(--muted)}.frag-legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:5px}.frag-table button{padding:5px 9px;background:#edf2f8;color:#30445f;font-size:12px}.frag-table button:hover{background:#dce8f7}.frag-stats{margin:12px 0}.frag-progress{width:100%;margin-top:12px}.frag-table tr.selected{background:#edf4fc}
 </style>
 </head>
 <body>
@@ -126,7 +127,7 @@ select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;b
 
    <div class="card">
     <div class="hd"><h3>Измеренные признаки</h3><span class="muted">Изменение балла относительно медианы одного признака</span></div>
-    <div id="feats"></div><details style="margin-top:16px"><summary>Новые исследовательские признаки (31)</summary><p class="muted">Не влияют на балл SVM Alpha 3. HNR — приближённая оценка по автокорреляции; универсальные нормы не установлены.</p><div id="extraFeats"></div></details>
+    <div id="feats"></div><details style="margin-top:16px"><summary>Новые исследовательские признаки (31)</summary><p class="muted">Не влияют на балл SVM Beta. HNR — приближённая оценка по автокорреляции; универсальные нормы не установлены.</p><div id="extraFeats"></div></details>
    </div>
 
    <div class="card">
@@ -149,7 +150,7 @@ select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;b
  </section>
 
  <section class="panel" id="batch"><div class="card">
-<h2>Пакетный анализ · исследовательский режим</h2><p class="muted">Файлы обрабатываются локально, последовательно. Анализируются первые 30 секунд каждой записи. Используется SVM Alpha 3.</p>
+<h2>Пакетный анализ · исследовательский режим</h2><p class="muted">Файлы обрабатываются локально, последовательно. Анализируются первые 30 секунд каждой записи. Используется SVM Beta.</p>
 <label>Истинная метка партии: <select id="batchTruth"><option value="UNKNOWN">Неизвестно</option><option value="LIVE">Живая речь</option><option value="SYNTH">Синтез</option></select></label>
 <div class="btns"><button class="btn primary" id="batchPick">Выбрать аудиофайлы</button><button class="btn" id="batchStop" disabled>Остановить</button><button class="btn" id="batchCSV" disabled>CSV</button><button class="btn" id="batchJSON" disabled>JSON</button></div>
 <input id="batchFiles" type="file" multiple accept="audio/*,.wav,.mp3,.ogg,.opus,.m4a,.flac" style="display:none">
@@ -181,11 +182,12 @@ select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;b
     <li>Девять исходных признаков стандартизуются и передаются в SVM с RBF-ядром. 31 дополнительный признак доступен для исследований. Балл 0–100 — монотонное преобразование расстояния решения, не вероятность.</li>
     <li>Сайт показывает оценку, чувствительность к замене каждого признака медианой, индикаторы качества и спектрограмму. Изменения балла не складываются. Решение принимает человек.</li>
    </ol>
-   <div class="notice"><b>Alpha 3.</b> SVM обучена на 316 исходных записях (185 живых, 131 синтетическая) и 1 264 изменённых копиях. В предыдущем групповом эксперименте средняя сбалансированная точность составила 80,68% по пяти условиям; это не независимая оценка текущего сайта. Пороги 34 и 67 — условные границы отображения; 50 соответствует решению SVM. Возможны ошибки, в том числе на незнакомых генераторах.</div>
+   <div class="notice"><b>Beta.</b> SVM обучена на 316 исходных записях (185 живых, 131 синтетическая) и 1 264 изменённых копиях. В предыдущем групповом эксперименте средняя сбалансированная точность составила 80,68% по пяти условиям; это не независимая оценка текущего сайта. Пороги 34 и 67 — условные границы отображения; 50 соответствует решению SVM. Возможны ошибки, в том числе на незнакомых генераторах.</div>
+    <p class="muted">Beta: скользящие окна 3, 5 или 8 секунд, шаг 50%. Используется та же SVM без переобучения на фрагментах. Результаты экспериментальные.</p>
   </div>
  </section>
 </main>
-<footer>ВЕРИТОН · 4.0 Alpha 3 · SVM-RBF</footer>
+<footer>ВЕРИТОН · 4.0 Beta · SVM-RBF</footer>
 <script>
 "use strict";
 
@@ -554,6 +556,14 @@ async function analyze(arrayBuffer, sourceName, playback=true){
   if(x.length > sr*MAXSEC) x = x.slice(0, Math.round(sr*MAXSEC));
   if(sr !== ANALYSIS_SR){ x = await resampleTo(x, sr, ANALYSIS_SR); sr = ANALYSIS_SR; }
 
+  const raw = playback ? x.slice() : null;
+  const R = analyzeSamples(x, sr, sourceName, playback, true);
+  if(raw) R.raw=raw;
+  return R;
+}
+
+// Общий анализ PCM: тот же расчёт для файла и отдельного окна.
+function analyzeSamples(x, sr, sourceName, playback=false, diagnostics=true){
   // нормализация по пику
   let pk=0, energy=0, nearMax=0; for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>pk)pk=a;energy+=a*a;if(a>=.999)nearMax++;}
   const inputRmsDb=20*Math.log10(Math.max(1e-12,Math.sqrt(energy/Math.max(1,x.length))));
@@ -593,7 +603,7 @@ async function analyze(arrayBuffer, sourceName, playback=true){
   if(F.voicedRatio < 0.05 || F.f0mean === null)
     throw new Error("в записи не обнаружена речь — признаки голоса не измеримы");
 
-  Object.assign(F, extraFeatures(x,sr,pt));
+  if(diagnostics) Object.assign(F, extraFeatures(x,sr,pt));
   return {F, verdict: evaluate(F), spec: sp, sr, dur: x.length/sr};
 }
 
@@ -607,7 +617,7 @@ const history = [];
 document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".nav button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".panel").forEach(x => x.classList.toggle("active", x.id === b.dataset.tab));
-  if(b.dataset.tab === "analyze" && window.__R) drawSpec(window.__R.spec, window.__R.sr, window.__R.dur);
+  if(b.dataset.tab === "analyze" && window.__R){drawSpec(window.__R.spec, window.__R.sr, window.__R.dur); drawFragments();}
 }));
 
 function drawSpec(sp, sr, dur){
@@ -706,6 +716,7 @@ function render(R, name){
   renderHistory();
   drawSpec(R.spec, R.sr, R.dur);
   window.__R = R;
+  resetFragments();
 }
 
 function renderHistory(){
@@ -739,13 +750,16 @@ $("#csv").onclick = () => {
 $("#json").onclick = () => {
   const R = window.__R;
   const rep = {
-    версия: "4.0 Alpha 3", модель: MODEL.version, качество:R.verdict.quality, решение:R.verdict.prediction, расстояние_SVM:R.verdict.margin, профиль_живой_речи: {расстояние:R.verdict.liveDistance, порог:LIVE.threshold, записей:LIVE.n}, метка: $("#truth").value, файл: R.F.source, оценка: R.verdict.score, признаки: R.F,
+    версия: "4.0 Beta", модель: MODEL.version, качество:R.verdict.quality, решение:R.verdict.prediction, расстояние_SVM:R.verdict.margin, профиль_живой_речи: {расстояние:R.verdict.liveDistance, порог:LIVE.threshold, записей:LIVE.n}, метка: $("#truth").value, файл: R.F.source, оценка: R.verdict.score, признаки: R.F,
+    фрагменты: fragmentReport(),
     разбор: R.verdict.items.map(i => ({признак:i.name, значение:i.value,
       изменение_балла_относительно_медианы:i.delta, норма:i.norm}))
   };
   download(JSON.stringify(rep, null, 2), "otchet.json", "application/json");
 };
 $("#again").onclick = () => {
+  if(busy)return;
+  resetFragments(); window.__R=null;
   $("#out").classList.add("hidden");
   setStatus("");
   scrollTo({top:0, behavior:"smooth"});
@@ -759,10 +773,10 @@ function setStatus(t, err){ st.textContent = t; st.classList.toggle("err", !!err
 
 let busy = false;
 async function handle(file){
-  if(busy) return;
+  if(busy || (mr&&mr.state==="recording")) return;
   busy = true;
   $("#pick").disabled = true; $("#rec").disabled = true;
-  $("#out").classList.add("hidden"); $("#playback").classList.add("hidden"); window.__R = null;
+  resetFragments(); $("#out").classList.add("hidden"); $("#playback").classList.add("hidden"); window.__R = null;
   try{
     setStatus("Чтение файла…");
     const ab = await file.arrayBuffer();
@@ -789,6 +803,7 @@ let mr = null, chunks = [];
 const recBtn = $("#rec");
 recBtn.onclick = async () => {
   if(mr && mr.state === "recording"){ mr.stop(); return; }
+  if(busy)return;
   try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:{
       echoCancellation:false, noiseSuppression:false, autoGainControl:false }});
@@ -809,7 +824,7 @@ recBtn.onclick = async () => {
   }
 };
 
-addEventListener("resize", () => { if(window.__R) drawSpec(window.__R.spec, window.__R.sr, window.__R.dur); });
+addEventListener("resize", () => { if(window.__R){drawSpec(window.__R.spec, window.__R.sr, window.__R.dur);drawFragments();} });
 
 let batchRunning=false, batchCancel=false, batchResults=[];
 const batchKeys=[...MODEL.K,'f0mean','voicedRatio','pauseCount','dynRange','duration','sampleRate','inputPeak','inputRmsDb','nearFullScaleRatio',...EXTRA_META.map(a=>a[0])];
@@ -834,7 +849,7 @@ async function runBatch(files){
  if(batchCancel)break;
  $("#batchStatus").textContent=`Обработка ${done+1} из ${files.length}: ${file.name}`;
  await new Promise(r=>setTimeout(r,20));
- let row={file:file.name,label,score:null,features:null,error:null,model:MODEL.version,featureVersion:"4.0 Alpha 3"};
+ let row={file:file.name,label,score:null,features:null,error:null,model:MODEL.version,featureVersion:"4.0 Beta"};
  try{const R=await analyze(await file.arrayBuffer(),file.name,false);row.score=R.verdict.score;row.features=R.F;row.coverage=R.verdict.coverage;row.quality=R.verdict.quality;row.margin=R.verdict.margin;row.prediction=R.verdict.prediction;row.sensitivity=R.verdict.items.map(i=>({key:i.key,value:i.value,deltaScore:i.delta}));}
  catch(e){row.error=String(e.message||e);}
  batchResults.push(row);
@@ -850,6 +865,61 @@ $("#batchStop").onclick=()=>{batchCancel=true;$("#batchStop").disabled=true;};
 $("#batchJSON").onclick=()=>download(JSON.stringify(batchResults,null,2),"veriton_batch.json","application/json");
 function batchCSVCell(v){let s=String(v??"");if(typeof v==="string"&&/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 $("#batchCSV").onclick=()=>{const rows=[["file","label","score","model","featureVersion","error","coverage","prediction","margin","qualityStatus","qualityFlags",...batchKeys],...batchResults.map(r=>[r.file,r.label,r.score,r.model,r.featureVersion,r.error,r.coverage,r.prediction,r.margin,r.quality?.status,r.quality?.flags?.join("; "),...batchKeys.map(k=>r.features?.[k])])];download("\uFEFF"+rows.map(r=>r.map(batchCSVCell).join(",")).join("\r\n"),"veriton_batch.csv","text/csv;charset=utf-8");};
+
+
+/* 12. ПОФРАГМЕНТНЫЙ АНАЛИЗ: скользящие окна, локальный расчёт. */
+let fragRows=[],fragRunning=false,fragCancel=false,fragConfig=null,fragSelected=-1,fragPlayEnd=null;
+const fragColors={ok:'#16865d',mid:'#c88720',bad:'#c4423d',na:'#8c99aa'};
+function fragmentWindows(n,sr,seconds){
+ const size=Math.round(seconds*sr),step=Math.round(size/2),out=[];
+ if(n<3*sr)return out;
+ if(n<=size)return [{start:0,end:n}];
+ for(let start=0;start+size<=n;start+=step)out.push({start,end:start+size});
+ if(out[out.length-1].end<n)out.push({start:n-size,end:n});
+ return out;
+}
+function fragmentReport(){return fragConfig?{...fragConfig,completed:!fragRunning&&!fragCancel&&fragRows.length===fragConfig.total,windows:fragRows}:null;}
+function resetFragments(){
+ fragRows=[];fragConfig=null;fragSelected=-1;fragPlayEnd=null;fragCancel=false;
+ $('#fragResult').classList.add('hidden');$('#fragProgress').classList.add('hidden');$('#fragRows').replaceChildren();
+ $('#fragCSV').disabled=true;$('#fragJSON').disabled=true;$('#fragStatus').textContent='Выберите размер окна и запустите анализ. Шаг — половина окна.';
+}
+function drawFragments(){
+ const R=window.__R,cv=$('#fragCanvas');if(!R?.raw||!fragRows.length||!cv.clientWidth)return;
+ const W=cv.clientWidth,H=170,dpr=devicePixelRatio||1;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ const g=cv.getContext('2d');g.scale(dpr,dpr);g.fillStyle='#f4f7fb';g.fillRect(0,0,W,H);
+ const x=R.raw,dur=R.dur;let peak=0;for(let i=0;i<x.length;i++)peak=Math.max(peak,Math.abs(x[i]));peak=peak||1;
+ g.strokeStyle='#526782';g.lineWidth=1;g.beginPath();for(let i=0;i<W;i++){let lo=0,hi=0;const a=Math.floor(i*x.length/W),b=Math.floor((i+1)*x.length/W);for(let j=a;j<b;j++){lo=Math.min(lo,x[j]);hi=Math.max(hi,x[j]);}g.moveTo(i,42-hi/peak*33);g.lineTo(i,42-lo/peak*33);}g.stroke();
+ const lanes=[];for(let i=0;i<fragRows.length;i++){const r=fragRows[i];let lane=lanes.findIndex(t=>t<=r.start+1e-8);if(lane<0)lane=lanes.length;lanes[lane]=r.end;const x0=r.start/dur*W,x1=r.end/dur*W,y=82+lane*19;g.fillStyle=fragColors[verdictOf(r.score).k];g.globalAlpha=.88;g.fillRect(x0,y,Math.max(1,x1-x0-1),15);g.globalAlpha=1;if(i===fragSelected){g.strokeStyle='#101c32';g.lineWidth=2;g.strokeRect(x0+1,y+1,Math.max(1,x1-x0-3),13);}if(x1-x0>25){g.fillStyle='#fff';g.font='11px sans-serif';g.fillText(r.score??'—',x0+5,y+11);}}
+ g.fillStyle='#68778d';g.font='11px sans-serif';const ticks=Math.min(6,Math.max(1,Math.floor(dur/2)));for(let i=0;i<=ticks;i++){const t=dur*i/ticks,txt=t.toFixed(t%1?1:0)+' с',xx=Math.max(0,Math.min(W-g.measureText(txt).width,t/dur*W));g.fillText(txt,xx,159);}
+}
+function renderFragments(){
+ $('#fragResult').classList.remove('hidden');const host=$('#fragRows');host.replaceChildren();
+ for(let i=0;i<fragRows.length;i++){const r=fragRows[i],tr=document.createElement('tr');tr.classList.toggle('selected',i===fragSelected);const vd=verdictOf(r.score);for(const v of [`${r.start.toFixed(2)}–${r.end.toFixed(2)} с`,r.score??'—',vd.short,r.error||r.quality?.flags?.join('; ')||'Нет явных предупреждений']){const td=document.createElement('td');td.textContent=v;tr.appendChild(td);}tr.children[1].style.color=fragColors[vd.k];const td=document.createElement('td'),b=document.createElement('button');b.textContent='Слушать';b.onclick=()=>playFragment(i);td.appendChild(b);tr.appendChild(td);host.appendChild(tr);}
+ const count=k=>fragRows.filter(r=>verdictOf(r.score).k===k).length;$('#fragStats').textContent=`Окон: ${fragRows.length} · низкий балл: ${count('ok')} · отклонения: ${count('mid')} · высокий балл: ${count('bad')} · без оценки: ${count('na')}.`;
+ $('#fragCSV').disabled=fragRunning||!fragRows.length;$('#fragJSON').disabled=fragRunning||!fragRows.length;drawFragments();
+}
+function playFragment(i){const r=fragRows[i],p=$('#player');if(!r)return;fragSelected=i;fragPlayEnd=r.end;p.currentTime=r.start;p.play().catch(()=>{$('#fragStatus').textContent='Не удалось запустить звук; используйте основной плеер.';});renderFragments();}
+$('#player').addEventListener('timeupdate',()=>{const p=$('#player');if(fragPlayEnd!==null&&p.currentTime>=fragPlayEnd){p.pause();fragPlayEnd=null;}});
+$('#player').addEventListener('seeking',()=>{const p=$('#player');if(fragPlayEnd!==null&&p.currentTime>=fragPlayEnd)fragPlayEnd=null;});
+$('#fragCanvas').onclick=e=>{const R=window.__R;if(!R)return;const rect=e.currentTarget.getBoundingClientRect();fragPlayEnd=null;$('#player').currentTime=Math.min(R.dur,Math.max(0,(e.clientX-rect.left)/rect.width*R.dur));};
+async function runFragments(){
+ const R=window.__R;if(!R?.raw||busy||(mr&&mr.state==='recording'))return;
+ const seconds=Number($('#fragSize').value),windows=fragmentWindows(R.raw.length,R.sr,seconds);resetFragments();
+ if(!windows.length){$('#fragStatus').textContent='Для пофрагментного анализа требуется не менее 3 секунд.';return;}
+ fragRunning=true;busy=true;fragConfig={version:'4.0 Beta',model:MODEL.version,file:R.F.source,windowSeconds:seconds,nominalStepSeconds:seconds/2,tailPolicy:'last window anchored to end',analyzedDuration:R.dur,total:windows.length};
+ const ids=['fragRun','fragSize','pick','rec','batchPick','again'];for(const id of ids)$('#'+id).disabled=true;
+ $('#fragStop').disabled=false;const prog=$('#fragProgress');prog.classList.remove('hidden');prog.max=windows.length;prog.value=0;
+ try{for(const w of windows){if(fragCancel)break;const start=w.start/R.sr,end=w.end/R.sr;$('#fragStatus').textContent=`Окно ${fragRows.length+1} из ${windows.length}: ${start.toFixed(2)}–${end.toFixed(2)} с`;
+ await new Promise(r=>setTimeout(r,20));if(fragCancel)break;
+ const row={start,end,score:null,margin:null,prediction:null,quality:null,features:null,error:null};
+ try{const a=analyzeSamples(R.raw.slice(w.start,w.end),R.sr,R.F.source,false,false);row.score=a.verdict.score;row.margin=a.verdict.margin;row.prediction=a.verdict.prediction;row.quality=a.verdict.quality;row.features=a.F;}catch(e){row.error=String(e.message||e);}
+ fragRows.push(row);prog.value=fragRows.length;renderFragments();}}
+ finally{fragRunning=false;busy=false;for(const id of ids)$('#'+id).disabled=false;$('#fragStop').disabled=true;$('#fragStatus').textContent=`${fragCancel?'Остановлено':'Завершено'}: ${fragRows.length} из ${windows.length} окон. Оценки экспериментальные.`;if(fragRows.length)renderFragments();}
+}
+$('#fragRun').onclick=runFragments;$('#fragStop').onclick=()=>{fragCancel=true;$('#fragStop').disabled=true;};
+$('#fragJSON').onclick=()=>download(JSON.stringify(fragmentReport(),null,2),'veriton_fragments.json','application/json');
+$('#fragCSV').onclick=()=>{const keys=MODEL.K;const rows=[['file','start_s','end_s','score','margin','prediction','quality','flags','error',...keys],...fragRows.map(r=>[fragConfig.file,r.start,r.end,r.score,r.margin,r.prediction,r.quality?.status,r.quality?.flags?.join('; '),r.error,...keys.map(k=>r.features?.[k])])];download(rows.map(r=>r.map(batchCSVCell).join(',')).join('\n')+'\n','veriton_fragments.csv','text/csv');};
 
 </script>
 </body>
