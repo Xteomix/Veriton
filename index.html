@@ -126,7 +126,7 @@ select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;b
 
    <div class="card">
     <div class="hd"><h3>Измеренные признаки</h3><span class="muted">красный — в сторону синтеза, зелёный — живой речи</span></div>
-    <div id="feats"></div>
+    <div id="feats"></div><details style="margin-top:16px"><summary>Новые исследовательские признаки (31)</summary><p class="muted">Не влияют на балл модели 3.1. HNR — приближённая оценка по автокорреляции; универсальные нормы не установлены.</p><div id="extraFeats"></div></details>
    </div>
 
    <div class="card">
@@ -185,7 +185,7 @@ select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;b
   </div>
  </section>
 </main>
-<footer>ВЕРИТОН · 4.0 Alpha 1 · модель 3.1</footer>
+<footer>ВЕРИТОН · 4.0 Alpha 2 · модель 3.1</footer>
 <script>
 "use strict";
 
@@ -486,6 +486,38 @@ function showPlayback(x, sr, peak){
   box.classList.remove("hidden");
 }
 
+// Alpha 2: experimental features, not used by classifier 3.1.
+const EXTRA_META = [
+ ['hnrProxy','HNR (оценка по автокорреляции), дБ'],
+ ['entropy','Нормированная спектральная энтропия'],
+ ['flux','Спектральный поток (L2)'],
+ ['pitchStep','Средний шаг F0, полутоны'],
+ ['zcr','Доля пересечений нуля'],
+ ...Array.from({length:13},(_,i)=>['mfcc'+(i+1)+'Mean','MFCC '+(i+1)+' — среднее']),
+ ...Array.from({length:13},(_,i)=>['mfcc'+(i+1)+'Sd','MFCC '+(i+1)+' — разброс'])
+];
+function extraFeatures(x,sr,pt){
+ const N=2048, hop=1024, bins=N/2+1, M=26, w=hann(N);
+ const mel=f=>2595*Math.log10(1+f/700), hz=m=>700*(10**(m/2595)-1);
+ const edges=Array.from({length:M+2},(_,i)=>hz(mel(80)+(mel(7600)-mel(80))*i/(M+1)));
+ const filters=Array.from({length:M},(_,m)=>Array.from({length:bins},(_,k)=>{const f=k*sr/N;return Math.max(0,Math.min((f-edges[m])/(edges[m+1]-edges[m]),(edges[m+2]-f)/(edges[m+2]-edges[m+1])));}));
+ const re=new Float64Array(N), im=new Float64Array(N), power=new Float64Array(bins);
+ const ent=[],flux=[],zcr=[], coeff=Array.from({length:13},()=>[]);let prev=null;
+ for(let p=0;p+N<=x.length;p+=hop){
+  let energy=0, crossings=0; for(let i=0;i<N;i++){energy+=x[p+i]**2;re[i]=x[p+i]*w[i];if(i&&(x[p+i]>=0)!==(x[p+i-1]>=0))crossings++;} im.fill(0);
+  if(energy/N<1e-6){prev=null;continue;}
+  fft(re,im);let total=0;for(let k=0;k<bins;k++){power[k]=re[k]**2+im[k]**2;total+=power[k];}if(total<=0){prev=null;continue;}
+  const q=Array.from(power,v=>v/total);ent.push(-q.reduce((a,v)=>a+(v>0?v*Math.log(v):0),0)/Math.log(bins));
+  if(prev)flux.push(Math.sqrt(q.reduce((a,v,k)=>a+(v-prev[k])**2,0)));prev=q;zcr.push(crossings/(N-1));
+  const logs=filters.map(f=>Math.log(Math.max(1e-12,f.reduce((a,v,k)=>a+v*power[k]/N**2,0))));
+  for(let c=1;c<=13;c++)coeff[c-1].push(Math.sqrt(2/M)*logs.reduce((a,v,m)=>a+v*Math.cos(Math.PI*c*(m+.5)/M),0));
+ }
+ const avg=a=>a.length?mean(a):null, steps=[],hnr=[];
+ for(let i=0;i<pt.f0.length;i++)if(pt.f0[i]>0){const r=Math.max(.0001,Math.min(.9999,pt.conf[i]));hnr.push(10*Math.log10(r/(1-r)));if(i&&pt.f0[i-1]>0)steps.push(Math.abs(12*Math.log2(pt.f0[i]/pt.f0[i-1])));}
+ const out={hnrProxy:avg(hnr),entropy:avg(ent),flux:avg(flux),pitchStep:avg(steps),zcr:avg(zcr)};
+ coeff.forEach((a,i)=>{out['mfcc'+(i+1)+'Mean']=avg(a);out['mfcc'+(i+1)+'Sd']=a.length>1?std(a):null;});return out;
+}
+
 async function analyze(arrayBuffer, sourceName, playback=true){
   const ctx = new (window.AudioContext || window.webkitAudioContext)({sampleRate:48000});
   let buf;
@@ -542,6 +574,7 @@ async function analyze(arrayBuffer, sourceName, playback=true){
   if(F.voicedRatio < 0.05 || F.f0mean === null)
     throw new Error("в записи не обнаружена речь — признаки голоса не измеримы");
 
+  Object.assign(F, extraFeatures(x,sr,pt));
   return {F, verdict: evaluate(F), spec: sp, sr, dur: x.length/sr};
 }
 
@@ -640,6 +673,7 @@ function render(R, name){
     host.appendChild(d);
   }
 
+  $("#extraFeats").innerHTML=EXTRA_META.map(([k,n])=>`<div class="feat"><div class="fname">${n}</div><div class="fval">${Number.isFinite(F[k])?F[k].toFixed(5):"не измерен"}</div></div>`).join("");
   const w = [];
   if(F.duration < 3) w.push("запись короче трёх секунд — статистика признаков ненадёжна");
   if(F.voicedRatio < 0.15) w.push("мало озвученной речи — признаки тона измерены по малой выборке");
@@ -671,7 +705,7 @@ function renderHistory(){
    10. ЭКСПОРТ ДАННЫХ ДЛЯ ОБУЧЕНИЯ
    ============================================================ */
 const COLS = ["jitter","shimmer","f0sd","f0mean","voicedRatio","rolloff",
-              "flatness","hfRatio","floorSd","digital","pauseCv","duration","sampleRate"];
+              "flatness","hfRatio","floorSd","digital","pauseCv","duration","sampleRate",...EXTRA_META.map(a=>a[0])];
 function download(text, name, type){
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], {type}));
@@ -687,7 +721,7 @@ $("#csv").onclick = () => {
 $("#json").onclick = () => {
   const R = window.__R;
   const rep = {
-    версия: "3.1", профиль_живой_речи: {расстояние:R.verdict.liveDistance, порог:LIVE.threshold, записей:LIVE.n}, метка: $("#truth").value, файл: R.F.source, оценка: R.verdict.score, признаки: R.F,
+    версия: "4.0 Alpha 2", модель: "3.1", профиль_живой_речи: {расстояние:R.verdict.liveDistance, порог:LIVE.threshold, записей:LIVE.n}, метка: $("#truth").value, файл: R.F.source, оценка: R.verdict.score, признаки: R.F,
     разбор: R.verdict.items.map(i => ({признак:i.name, значение:i.value,
       вклад:i.contrib, вес:i.weight, норма:i.norm}))
   };
@@ -760,7 +794,7 @@ recBtn.onclick = async () => {
 addEventListener("resize", () => { if(window.__R) drawSpec(window.__R.spec, window.__R.sr, window.__R.dur); });
 
 let batchRunning=false, batchCancel=false, batchResults=[];
-const batchKeys=[...MODEL.K,'f0mean','voicedRatio','pauseCount','dynRange','duration','sampleRate'];
+const batchKeys=[...MODEL.K,'f0mean','voicedRatio','pauseCount','dynRange','duration','sampleRate',...EXTRA_META.map(a=>a[0])];
 function batchUpdate(){
  const valid=batchResults.filter(r=>Number.isFinite(r.score));
  const known=valid.filter(r=>r.label!=="UNKNOWN");
@@ -782,12 +816,12 @@ async function runBatch(files){
  if(batchCancel)break;
  $("#batchStatus").textContent=`Обработка ${done+1} из ${files.length}: ${file.name}`;
  await new Promise(r=>setTimeout(r,20));
- let row={file:file.name,label,score:null,features:null,error:null,model:"3.1"};
+ let row={file:file.name,label,score:null,features:null,error:null,model:"3.1",featureVersion:"4.0 Alpha 2"};
  try{const R=await analyze(await file.arrayBuffer(),file.name,false);row.score=R.verdict.score;row.features=R.F;row.coverage=R.verdict.coverage;row.contributions=R.verdict.items.map(i=>({key:i.key,value:i.value,weight:i.weight,contribution:i.contrib}));}
  catch(e){row.error=String(e.message||e);}
  batchResults.push(row);
  const tr=document.createElement("tr");
- for(const value of [row.file,row.label,row.score??"—",row.error|| (row.score===null?"Недостаточно данных":row.score<35?"Скорее живая речь":row.score<65?"Неоднозначно":"Признаки синтеза")]){const td=document.createElement("td");td.textContent=value;tr.appendChild(td);}
+ for(const value of [row.file,row.label,row.score??"—",row.error|| (row.score===null?"Недостаточно данных":verdictOf(row.score).short)]){const td=document.createElement("td");td.textContent=value;tr.appendChild(td);}
  $("#batchRows").appendChild(tr);progress.value=++done;batchUpdate();
  }
  }finally{batchRunning=false;busy=false;$("#batchStop").disabled=true;for(const id of ["batchPick","batchTruth","pick","rec"])$("#"+id).disabled=false;for(const id of ["batchCSV","batchJSON"])$("#"+id).disabled=!batchResults.length;$("#batchStatus").textContent=`${batchCancel?"Остановлено":"Завершено"}: ${done} из ${files.length}. Всего в сеансе: ${batchResults.length}.`;}
@@ -797,7 +831,7 @@ $("#batchFiles").onchange=e=>{const files=Array.from(e.target.files);e.target.va
 $("#batchStop").onclick=()=>{batchCancel=true;$("#batchStop").disabled=true;};
 $("#batchJSON").onclick=()=>download(JSON.stringify(batchResults,null,2),"veriton_batch.json","application/json");
 function batchCSVCell(v){let s=String(v??"");if(typeof v==="string"&&/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
-$("#batchCSV").onclick=()=>{const rows=[["file","label","score","model","error","coverage",...batchKeys],...batchResults.map(r=>[r.file,r.label,r.score,r.model,r.error,r.coverage,...batchKeys.map(k=>r.features?.[k])])];download("\uFEFF"+rows.map(r=>r.map(batchCSVCell).join(",")).join("\r\n"),"veriton_batch.csv","text/csv;charset=utf-8");};
+$("#batchCSV").onclick=()=>{const rows=[["file","label","score","model","featureVersion","error","coverage",...batchKeys],...batchResults.map(r=>[r.file,r.label,r.score,r.model,r.featureVersion,r.error,r.coverage,...batchKeys.map(k=>r.features?.[k])])];download("\uFEFF"+rows.map(r=>r.map(batchCSVCell).join(",")).join("\r\n"),"veriton_batch.csv","text/csv;charset=utf-8");};
 
 </script>
 </body>
