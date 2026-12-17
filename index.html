@@ -5,8 +5,77 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ВЕРИТОН</title>
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css">
-<script defer src="app.js"></script>
+<style>:root{--bg:#f4f7fb;--card:#fff;--ink:#17243a;--muted:#68778d;--blue:#246fc3;--line:#e4eaf2;--navy:#101c32;--green:#16865d;--amber:#c88720;--red:#c4423d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:22px max(5vw,20px) 38px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:15px;max-width:1120px;margin:auto}
+.brand{font-weight:800;letter-spacing:.08em}
+.tag{font-size:12px;color:#b9c9dc;border:1px solid #40516b;border-radius:20px;padding:6px 10px}
+.hero{max-width:1120px;margin:38px auto 0}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.1;max-width:760px;margin:0 0 14px}
+.hero p{color:#c4d0e0;max-width:700px;margin:0}
+main{max-width:1120px;margin:0 auto 50px;padding:0 20px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;transition:background .15s}
+.nav button{background:#e8eef6;color:#30445f}
+.nav button.active,.btn.primary{background:var(--blue);color:#fff}
+.btn{display:inline-block;margin-top:12px;background:#edf2f8;color:#30445f}
+.btn.primary:hover{background:#1c5ea6}.btn:hover{background:#e1e9f3}
+.btn.primary:hover{color:#fff}
+.btn.rec{background:#fdecea;color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-visible,.nav button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:22px;margin-bottom:18px;box-shadow:0 5px 18px #17243a08}
+h2{font-size:22px;margin:0 0 7px}h3{font-size:16px;margin:0 0 12px}
+.muted{color:var(--muted);font-size:13px}
+.drop{border:2px dashed #8db4e3;background:#f8fbff;border-radius:15px;padding:32px 18px;text-align:center;margin-top:18px}
+.drop.drag{background:#eaf3ff;border-color:var(--blue)}
+.upload-icon{font-size:35px;color:var(--blue);line-height:1.2}
+input[type=file]{display:none}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+#status{margin-top:14px;font-size:13px;color:var(--muted);min-height:18px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.step{background:var(--bg);padding:14px;border-radius:12px;text-align:center}
+[hidden]{display:none!important}
+:root{--muted:#50637d;--blue:#1c65b8;--red:#ac3433}
+.brand{font-size:20px;display:flex;align-items:center;gap:11px;letter-spacing:.13em}
+.brand img{width:36px}
+.hero h1{max-width:880px;letter-spacing:-.03em}
+.hero p{font-size:17px}
+.nav button:hover:not(.active){background:#dce7f3}
+.panel{overflow-wrap:anywhere}
+.upload-icon{width:44px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.step b{display:block;color:var(--blue);font-size:17px}
+.btns .btn{margin-top:5px}
+#status:empty{display:none}
+#status{font-size:16px;font-weight:600}
+audio{display:block;width:min(100%,480px);margin:14px auto}
+#name{font-weight:600;margin:12px auto 0}
+#run,.run{min-width:145px}
+[data-kind=human]{color:#106947!important}
+[data-kind=synthetic]{color:#77409b!important}
+[data-kind=error]{color:var(--red)!important}
+progress{display:block;width:100%;margin:16px 0;accent-color:var(--blue)}
+ul{list-style:none;padding:0;max-height:48vh;overflow:auto}
+li{display:grid;grid-template-columns:45% 1fr;gap:15px;border-top:1px solid var(--line);padding:12px 0}
+li span{overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.note{color:#50637d;font-size:14px;max-width:850px}
+@media(max-width:680px){
+ header{padding:18px 16px 26px}.hero{margin-top:24px}.hero p{font-size:15px}
+ .brand{font-size:16px}.brand img{width:29px}.tag{font-size:11px}
+ main{padding:0 12px}.nav{display:grid;grid-template-columns:1fr 1fr;margin:15px 0}
+ .nav button{font-size:14px;padding:10px 4px}.card{padding:16px}h2{font-size:19px}
+ .drop{padding:20px 10px}.btns .btn{width:100%;margin-top:0}.btns{margin-top:14px}
+ .steps{gap:4px}.step{font-size:12px;padding:9px 3px}.step b{font-size:14px}
+ li{grid-template-columns:1fr;gap:5px}.actions .btn{flex:1 1 125px}
+}
+@media(max-width:370px){.tag{display:none}}
+
+#details canvas{display:block;width:100%;height:210px}#details figure{margin:18px 0}#details figcaption{font-size:13px;color:var(--muted)}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}#metrics>div{background:var(--bg);border-radius:10px;padding:12px;display:grid;gap:4px}#metrics strong{color:var(--blue);font-size:19px}#metrics small{color:var(--muted)}</style>
+
 </head>
 <body>
 <header>
@@ -23,7 +92,7 @@
  <section class="panel active" id="single">
   <div class="card">
    <h2>Выберите запись для проверки</h2>
-   <div class="muted">WAV, MP3, FLAC, Ogg или M4A¹ · до 32 МиБ на файл</div>
+   <div class="muted">WAV, MP3, FLAC, Ogg или M4A · до 32 МБ на файл</div>
    <div class="drop" id="drop">
     <svg class="upload-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V8M15 17l9-9 9 9M9 29v7a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-7"/></svg>
     <h3 id="prompt">Перетащите аудиофайл сюда</h3>
@@ -41,7 +110,7 @@
    </div>
    <div class="steps"><div class="step"><b>01</b>Выбор записи</div><div class="step"><b>02</b>Проверка</div><div class="step"><b>03</b>Результат</div></div>
   </div>
- </section>
+<div class="card" id="details" hidden><h2>Подробный анализ аудио</h2><p class="muted">Измерения по моносигналу 16 кГц. Информационные показатели не влияют на решение нейросети. Спектральные измерения по равномерно распределённым окнам; оценки F0 приблизительные.</p><figure><h3>Осциллограмма</h3><canvas id="wave" aria-label="Осциллограмма"></canvas><figcaption>Минимальная и максимальная амплитуда в каждом интервале.</figcaption></figure><figure><h3>Спектрограмма</h3><canvas id="spec" aria-label="Спектрограмма"></canvas><figcaption>Частота до 8 кГц; яркость — амплитуда от −90 до 0 дБFS.</figcaption></figure><figure><h3>Основная частота (F0)</h3><canvas id="pitch" aria-label="Основная частота (F0)"></canvas><figcaption>Оценки в диапазоне около 70–500 Гц; пропуски означают отсутствие уверенной оценки.</figcaption></figure><figure><h3>Уровень сигнала</h3><canvas id="level" aria-label="Уровень сигнала"></canvas><figcaption>RMS по кадрам 20 мс.</figcaption></figure><figure><h3>Результаты по фрагментам</h3><canvas id="segments" aria-label="Результаты по фрагментам"></canvas><figcaption>Зелёный — вероятно человеческий, фиолетовый — вероятно синтезированный, серый — без сигнала. Два ряда показывают перекрытие окон.</figcaption></figure><h3>Измеренные признаки</h3><div id="metrics"></div><button class="btn" id="exportDetails">Скачать показатели (JSON)</button></div> </section>
  <section class="panel" id="batch"><div class="card">
   <h2>Пакетный анализ</h2>
   <p class="muted">Выберите несколько записей. Каждая будет проверена отдельно.</p>
@@ -61,11 +130,325 @@
  </div></section>
  <section class="panel" id="about"><div class="card">
   <h2>Как пользоваться ВЕРИТОНОМ</h2>
-  <p>Выберите файл или запишите голос с микрофона. Начните говорить сразу после начала записи. Прослушайте запись и нажмите «Проверить».</p>
-  <p>Если в начале есть тишина, музыка или несколько голосов, выберите другой фрагмент. ВЕРИТОН не устанавливает личность говорящего и не подтверждает подлинность записи.</p>
+  <p>Выберите файл или запишите голос с микрофона. Микрофон записывает до 60 секунд. Прослушайте запись и нажмите «Проверить».</p>
+  <p>Проверяем всю запись по фрагментам около 4 секунд. Последний может перекрываться с предыдущим. Фрагменты без сигнала пропускаем. Если оценки различаются, показываем интервалы возможного синтеза. Отдельная ошибка модели возможна и на живой речи. ВЕРИТОН не устанавливает личность говорящего и не подтверждает подлинность записи.</p>
   <p>Запись обрабатывается нейросетью в вашем браузере и не отправляется в интернет. Можно сохранить результаты из истории без самих записей.</p>
  </div></section>
- <p class="note">Проверяются первые <strong>4,04 секунды</strong> каждой записи. Голос должен быть слышен с самого начала. Шум и тихая речь могут привести к ошибке.</p>
- <p class="muted">¹ Поддержка M4A зависит от браузера.</p>
 </main>
-</body></html>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const tabs = document.querySelectorAll('[data-tab]')
+const panels = document.querySelectorAll('.panel')
+const player = el('player')
+const historyRows = []
+let busy = false
+let stopping = false
+let current = null
+let batch = []
+let recorder = null
+let recordingTimer
+
+function openPanel(id) {
+  player.pause()
+  for (const tab of tabs) {
+    tab.classList.toggle('active', tab.dataset.tab === id)
+    tab.setAttribute('aria-pressed', String(tab.dataset.tab === id))
+  }
+  for (const panel of panels) panel.classList.toggle('active', panel.id === id)
+}
+for (const tab of tabs) tab.onclick = () => openPanel(tab.dataset.tab)
+
+function lock(value) {
+  busy = value
+  for (const tab of tabs) tab.disabled = value
+  for (const id of ['pick','run','clear','rec','batchPick','file','files']) el(id).disabled = value
+  el('go').disabled = el('reset').disabled = value || !batch.length
+}
+
+function show(target, text, kind = '') {
+  target.textContent = text
+  target.dataset.kind = kind
+}
+
+function addRow(list, name) {
+  const item = document.createElement('li')
+  const description = document.createElement('span')
+  const result = document.createElement('strong')
+  description.textContent = name
+  item.append(description, result)
+  list.append(item)
+  return result
+}
+
+function remember(name, text, kind) {
+  historyRows.push([name,text])
+  show(addRow(el('log'), name), text, kind)
+  el('empty').hidden = true
+  el('erase').disabled = el('save').disabled = false
+}
+el('erase').onclick = () => {
+  historyRows.length = 0
+  el('log').replaceChildren()
+  el('empty').hidden = false
+  el('erase').disabled = el('save').disabled = true
+}
+el('save').onclick = () => {
+  const cell = value => {
+    const safe = /^[\s]*[=+@-]/.test(value) ? "'" + value : value
+    return '"' + safe.replaceAll('"','""') + '"'
+  }
+  const lines = [['Файл','Результат'], ...historyRows].map(row => row.map(cell).join(';'))
+  const link = document.createElement('a')
+  link.download = 'ВЕРИТОН.csv'
+  link.href = URL.createObjectURL(new Blob(['\ufeff',lines.join('\r\n')], {type:'text/csv;charset=utf-8'}))
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+}
+
+// Для аудио из браузера сохраняем исходный уровень и частоту декодированного сигнала.
+async function wav(blob) {
+  const context = new AudioContext()
+  try {
+    const audio = await context.decodeAudioData(await blob.arrayBuffer())
+    const rate = audio.sampleRate
+    const frames = audio.length
+    if(frames>120*rate) throw Error('Максимальная длительность — 2 минуты.')
+    const channels = audio.numberOfChannels
+    if (!frames || channels > 8) throw Error()
+    const size = frames * channels * 4
+    const data = new DataView(new ArrayBuffer(44 + size))
+    const write = (offset, text) => Array.from(text).forEach((c,i) => data.setUint8(offset+i,c.charCodeAt(0)))
+    write(0,'RIFF')
+    data.setUint32(4,size+36,true)
+    write(8,'WAVEfmt ')
+    data.setUint32(16,16,true)
+    data.setUint16(20,3,true)
+    data.setUint16(22,channels,true)
+    data.setUint32(24,rate,true)
+    data.setUint32(28,rate*channels*4,true)
+    data.setUint16(32,channels*4,true)
+    data.setUint16(34,32,true)
+    write(36,'data')
+    data.setUint32(40,size,true)
+    for (let ch=0; ch<channels; ch++) {
+      const samples = audio.getChannelData(ch)
+      for (let i=0; i<frames; i++) data.setFloat32(44+(i*channels+ch)*4,samples[i],true)
+    }
+    return new Blob([data.buffer], {type:'audio/wav'})
+  } finally { await context.close() }
+}
+let worker;
+async function check(file,target) {
+  if (!file.size || file.size > 32000000) throw Error('Выберите непустой файл до 32 МБ.')
+  if (/\.m4a$/i.test(file.name) || file.type === "audio/mp4") {
+    try { file = await wav(file) } catch (err) { if(err.message.includes("2 минуты")) throw err; throw Error("Браузер не смог открыть запись. Попробуйте WAV.") }
+  }
+  const data = await file.arrayBuffer()
+  if (!worker) worker = new Worker('./inference.js')
+  return new Promise((resolve,reject) => {
+    const fail = message => {
+      clearTimeout(timer)
+      worker.terminate()
+      worker = null
+      reject(Error(message))
+    }
+    let timer = setTimeout(() => fail('Превышено время проверки. Попробуйте ещё раз.'),180000)
+    worker.onerror = () => fail('Не удалось запустить модель. Проверьте браузер и файлы сайта.')
+    worker.onmessage = ({data}) => {
+      clearTimeout(timer)
+      if(data.progress){
+        show(target,'Проверяем фрагмент '+data.progress+' из '+data.total+'…')
+        timer=setTimeout(()=>fail('Превышено время проверки.'),180000)
+        return
+      }
+      if (data.error) reject(Error(data.error))
+      else if (['human','synthetic','mixed'].includes(data.label)) resolve(data)
+      else fail('Не удалось выполнить проверку.')
+    }
+    worker.postMessage({buffer:data,details:target===el('status')},[data])
+  })
+}
+async function evaluateFile(file, target) {
+  if(target===el('status')){el('details').hidden=true;lastDetails=null;}
+  show(target,'Проверяем…')
+  try {
+    const {label:kind,parts,duration,details} = await check(file,target)
+    const synth=parts.filter(p=>p.label==='synthetic')
+    const skipped=parts.filter(p=>p.label==='silent').length
+    const time=v=>v.toFixed(2).replace('.',',')
+    let text=kind==='mixed'?'Результаты различаются.':kind==='human'?'Вероятно, человеческий голос.':'Вероятно, синтезированный голос.'
+    if(parts.length>1){
+      text+=' Длительность '+time(duration)+' с. Проверено фрагментов: '+(parts.length-skipped)+' из '+parts.length+'.'
+      if(skipped)text+=' Без сигнала: '+skipped+'.'
+      if(kind==='mixed')text+=' Возможный синтез ('+synth.length+'): '+synth.map(p=>time(p.start)+'–'+time(p.end)+' с').join(', ')+'.'
+    }
+    show(target,text,kind)
+    remember(file.name,text,kind)
+    if(target===el('status')) {try{renderDetails(details)}catch(e){el('details').hidden=true}}
+    return true
+  } catch (error) {
+    const text = 'Не удалось выполнить анализ. ' + error.message
+    show(target,text,'error')
+    remember(file.name,text,'error')
+    return false
+  }
+}
+
+function choose(file) {
+  el("details").hidden=true; lastDetails=null;
+  player.pause()
+  if (player.src) URL.revokeObjectURL(player.src)
+  player.removeAttribute('src')
+  player.load()
+  current = file
+  el('preview').hidden = !file
+  el('name').textContent = file ? file.name : ''
+  el('prompt').textContent = file ? 'Запись выбрана' : 'Перетащите аудиофайл сюда'
+  show(el('status'),'')
+  if (file) player.src = URL.createObjectURL(file)
+}
+el('pick').onclick = () => el('file').click()
+el('file').onchange = event => {
+  if (event.target.files.length) choose(event.target.files[0])
+  event.target.value = ''
+}
+el('clear').onclick = () => choose(null)
+el('run').onclick = async () => {
+  if (!current || busy) return
+  player.pause()
+  lock(true)
+  try { await evaluateFile(current,el('status')) } finally { lock(false) }
+}
+el('drop').ondragover = event => {
+  event.preventDefault()
+  if (!busy) el('drop').classList.add('drag')
+}
+el('drop').ondragleave = () => el('drop').classList.remove('drag')
+el('drop').ondrop = event => {
+  event.preventDefault()
+  el('drop').classList.remove('drag')
+  const files = event.dataTransfer.files
+  if (busy || !files.length) return
+  if (files.length === 1) choose(files[0])
+  else { openPanel('batch'); selectBatch(files) }
+}
+
+function stopRecording() {
+  clearInterval(recordingTimer)
+  if (recorder && recorder.state === 'recording') {
+    el('rec').disabled = true
+    recorder.stop()
+    recorder.stream.getTracks().forEach(track => track.stop())
+  }
+}
+window.addEventListener('pagehide',stopRecording)
+el('rec').onclick = async () => {
+  if (recorder) return stopRecording()
+  lock(true)
+  player.pause()
+  show(el('status'),'Разрешите доступ к микрофону.')
+  let stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:false,noiseSuppression:false,autoGainControl:false
+    }})
+    recorder = new MediaRecorder(stream)
+    const chunks = []
+    recorder.ondataavailable = event => chunks.push(event.data)
+    recorder.onstop = async () => {
+      clearInterval(recordingTimer)
+      stream.getTracks().forEach(track => track.stop())
+      el('rec').disabled = true
+      try {
+        const recording = new Blob(chunks,{type:recorder.mimeType})
+        choose(new File([recording], 'Микрофон', {type:recording.type}))
+        current = new File([await wav(recording)],'Микрофон',{type:'audio/wav'})
+        show(el('status'),'Запись готова. Прослушайте её перед проверкой.')
+      } catch {
+        choose(null)
+        show(el('status'),'Не удалось прочитать запись. Попробуйте загрузить файл.','error')
+      } finally {
+        recorder = null
+        el('rec').textContent = 'Записать с микрофона'
+        lock(false)
+      }
+    }
+    recorder.start()
+    el('rec').textContent = 'Остановить запись'
+    el('rec').disabled = false
+    const started = Date.now()
+    show(el('status'),'Говорите сейчас. Запись продлится до 60 секунд.')
+    recordingTimer = setInterval(() => {
+      const seconds = Math.floor((Date.now()-started)/1000)
+      show(el('status'),'Идёт запись · ' + seconds + ' с из 60')
+      if (seconds >= 60) stopRecording()
+    },1000)
+  } catch {
+    stream?.getTracks().forEach(track => track.stop())
+    recorder = null
+    lock(false)
+    show(el('status'),'Микрофон недоступен. Проверьте разрешение или выберите файл.','error')
+  }
+}
+
+function selectBatch(files) {
+  el('rows').replaceChildren()
+  batch = Array.from(files, file => {
+    const target = addRow(el('rows'),file.name)
+    show(target,'В очереди')
+    return {file,target}
+  })
+  el('files').value = ''
+  el('progress').hidden = true
+  el('go').textContent = 'Проверить'
+  el('count').textContent = batch.length ? 'Выбрано файлов — ' + batch.length : ''
+  lock(false)
+}
+el('batchPick').onclick = () => el('files').click()
+el('files').onchange = event => selectBatch(event.target.files)
+el('reset').onclick = () => selectBatch([])
+el('stop').onclick = () => {
+  stopping = true
+  el('stop').disabled = true
+  el('count').textContent = 'Завершаем текущий файл…'
+}
+el('go').onclick = async () => {
+  if (busy || !batch.length) return
+  lock(true)
+  stopping = false
+  el('stop').hidden = el('stop').disabled = false
+  const progress = el('progress')
+  progress.hidden = false
+  progress.value = 0
+  progress.max = batch.length
+  let completed = 0
+  for (const {target} of batch) show(target,'В очереди')
+  try {
+    for (const [i,{file,target}] of batch.entries()) {
+      if (stopping) { show(target,'Пропущено'); continue }
+      el('count').textContent = 'Проверяем ' + (i+1) + ' из ' + batch.length
+      if (await evaluateFile(file,target)) completed++
+      progress.value = i+1
+    }
+    el('count').textContent = 'Проверено ' + completed + ' из ' + batch.length
+  } finally {
+    el('stop').hidden = true
+    el('go').textContent = 'Проверить снова'
+    lock(false)
+  }
+}
+
+let lastDetails=null;
+function renderDetails(d){if(!d||d.error)return;lastDetails=d;el('details').hidden=false;const rows=el('metrics');rows.replaceChildren();for(const [name,value,unit,desc] of d.metrics){const row=document.createElement('div'), label=document.createElement('b'), val=document.createElement('strong'), note=document.createElement('small');label.textContent=name;val.textContent=value==null?'Недостаточно данных':value.toLocaleString('ru-RU',{maximumFractionDigits:3})+' '+unit;note.textContent=desc;row.append(label,val,note);rows.append(row);}drawDetails();}
+function drawDetails(){const d=lastDetails;if(!d||el('details').hidden||!el('single').classList.contains('active'))return;
+ function graph(id,lo,hi,unit,draw){const c=el(id), width=Math.max(200,c.clientWidth),height=210, ratio=Math.min(2,devicePixelRatio||1);c.width=width*ratio;c.height=height*ratio;const g=c.getContext('2d');g.scale(ratio,ratio);const L=46,T=12,W=width-L-12,H=height-40;g.fillStyle='#f4f7fb';g.fillRect(L,T,W,H);const X=t=>L+t/d.duration*W,Y=v=>T+H-(v-lo)/(hi-lo)*H;g.font='10px sans-serif';g.fillStyle='#50637d';for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4;g.fillText(Number(v.toFixed(1))+'',3,Y(v)+3);g.strokeStyle='#dce7f3';g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+W,Y(v));g.stroke();let t=d.duration*i/4;g.fillText(t.toFixed(1),Math.min(width-28,X(t)),height-12);}g.fillText(unit,3,9);g.fillText('с',width-9,height-2);g.save();g.beginPath();g.rect(L,T,W,H);g.clip();draw(g,X,Y,W,H,L,T);g.restore();}
+ graph('wave',-1,1,'', (g,X,Y,W)=>{g.strokeStyle='#1c65b8';g.beginPath();d.wave.forEach(([a,b],i)=>{let x=X((i+.5)*d.duration/d.wave.length);g.moveTo(x,Y(a));g.lineTo(x,Y(b));});g.stroke();});
+ graph('spec',0,8,'кГц',(g,X,Y,W,H,L,T)=>{const a=document.createElement('canvas');a.width=d.spec.length;a.height=d.spec[0].length;const ctx=a.getContext('2d'),img=ctx.createImageData(a.width,a.height);d.spec.forEach((col,i)=>col.forEach((v,j)=>{let t=Math.max(0,Math.min(1,(v+90)/90)),k=((a.height-1-j)*a.width+i)*4;img.data.set([Math.round(15+240*t*t),Math.round(25+200*t),Math.round(55+180*Math.sin(t*Math.PI/2)),255],k);}));ctx.putImageData(img,0,0);g.drawImage(a,L,T,W,H);});
+ function line(id,lo,hi,unit,values,offset){graph(id,lo,hi,unit,(g,X,Y)=>{g.strokeStyle='#1c65b8';g.fillStyle='#1c65b8';g.beginPath();let active=false;values.forEach((v,i)=>{if(v==null){active=false;return;}let x=X(i*.02+offset),y=Y(v);if(active)g.lineTo(x,y);else{g.moveTo(x,y);g.fillRect(x,y,2,2);}active=true;});g.stroke();});}
+ line('pitch',0,500,'Гц',d.pitch,.02);line('level',-100,0,'дБFS',d.levels,.01);
+ graph('segments',0,1,'',(g,X,Y)=>{d.parts.forEach((p,i)=>{g.fillStyle={human:'#16865d',synthetic:'#77409b',silent:'#aab5c5'}[p.label];let a=i%2*.5;g.fillRect(X(p.start),Y(a+.45),Math.max(1,X(p.end)-X(p.start)),Y(a)-Y(a+.45));});});}
+ window.addEventListener('resize',drawDetails);for(const tab of tabs)tab.addEventListener('click',()=>requestAnimationFrame(drawDetails));
+ el('exportDetails').onclick=()=>{if(!lastDetails)return;const a=document.createElement('a');a.download='ВЕРИТОН-анализ.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({duration:lastDetails.duration,metrics:lastDetails.metrics,parts:lastDetails.parts},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+
+</script></body></html>
