@@ -1,0 +1,68 @@
+:root{--bg:#f4f7fb;--card:#fff;--ink:#17243a;--muted:#68778d;--blue:#246fc3;--line:#e4eaf2;--navy:#101c32;--green:#16865d;--amber:#c88720;--red:#c4423d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:22px max(5vw,20px) 38px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:15px;max-width:1120px;margin:auto}
+.brand{font-weight:800;letter-spacing:.08em}
+.tag{font-size:12px;color:#b9c9dc;border:1px solid #40516b;border-radius:20px;padding:6px 10px}
+.hero{max-width:1120px;margin:38px auto 0}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.1;max-width:760px;margin:0 0 14px}
+.hero p{color:#c4d0e0;max-width:700px;margin:0}
+main{max-width:1120px;margin:0 auto 50px;padding:0 20px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;transition:background .15s}
+.nav button{background:#e8eef6;color:#30445f}
+.nav button.active,.btn.primary{background:var(--blue);color:#fff}
+.btn{display:inline-block;margin-top:12px;background:#edf2f8;color:#30445f}
+.btn.primary:hover{background:#1c5ea6}.btn:hover{background:#e1e9f3}
+.btn.primary:hover{color:#fff}
+.btn.rec{background:#fdecea;color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-visible,.nav button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:22px;margin-bottom:18px;box-shadow:0 5px 18px #17243a08}
+h2{font-size:22px;margin:0 0 7px}h3{font-size:16px;margin:0 0 12px}
+.muted{color:var(--muted);font-size:13px}
+.drop{border:2px dashed #8db4e3;background:#f8fbff;border-radius:15px;padding:32px 18px;text-align:center;margin-top:18px}
+.drop.drag{background:#eaf3ff;border-color:var(--blue)}
+.upload-icon{font-size:35px;color:var(--blue);line-height:1.2}
+input[type=file]{display:none}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+#status{margin-top:14px;font-size:13px;color:var(--muted);min-height:18px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.step{background:var(--bg);padding:14px;border-radius:12px;text-align:center}
+[hidden]{display:none!important}
+:root{--muted:#50637d;--blue:#1c65b8;--red:#ac3433}
+.brand{font-size:20px;display:flex;align-items:center;gap:11px;letter-spacing:.13em}
+.brand img{width:36px}
+.hero h1{max-width:880px;letter-spacing:-.03em}
+.hero p{font-size:17px}
+.nav button:hover:not(.active){background:#dce7f3}
+.panel{overflow-wrap:anywhere}
+.upload-icon{width:44px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.step b{display:block;color:var(--blue);font-size:17px}
+.btns .btn{margin-top:5px}
+#status:empty{display:none}
+#status{font-size:16px;font-weight:600}
+audio{display:block;width:min(100%,480px);margin:14px auto}
+#name{font-weight:600;margin:12px auto 0}
+#run,.run{min-width:145px}
+[data-kind=human]{color:#106947!important}
+[data-kind=synthetic]{color:#77409b!important}
+[data-kind=error]{color:var(--red)!important}
+progress{display:block;width:100%;margin:16px 0;accent-color:var(--blue)}
+ul{list-style:none;padding:0;max-height:48vh;overflow:auto}
+li{display:grid;grid-template-columns:45% 1fr;gap:15px;border-top:1px solid var(--line);padding:12px 0}
+li span{overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.note{color:#50637d;font-size:14px;max-width:850px}
+@media(max-width:680px){
+ header{padding:18px 16px 26px}.hero{margin-top:24px}.hero p{font-size:15px}
+ .brand{font-size:16px}.brand img{width:29px}.tag{font-size:11px}
+ main{padding:0 12px}.nav{display:grid;grid-template-columns:1fr 1fr;margin:15px 0}
+ .nav button{font-size:14px;padding:10px 4px}.card{padding:16px}h2{font-size:19px}
+ .drop{padding:20px 10px}.btns .btn{width:100%;margin-top:0}.btns{margin-top:14px}
+ .steps{gap:4px}.step{font-size:12px;padding:9px 3px}.step b{font-size:14px}
+ li{grid-template-columns:1fr;gap:5px}.actions .btn{flex:1 1 125px}
+}
+@media(max-width:370px){.tag{display:none}}

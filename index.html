@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ВЕРИТОН</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand"><img src="mark.svg" alt="">ВЕРИТОН</div><div class="tag">Без сохранения аудио</div></div>
+ <div class="hero"><h1>Проверка голоса</h1><p>Узнайте, похож ли голос в записи на живую или синтезированную речь.</p></div>
+</header>
+<main>
+ <nav class="nav" aria-label="Разделы">
+  <button class="active" aria-pressed="true" data-tab="single">Анализ записи</button>
+  <button data-tab="batch">Пакетный анализ</button>
+  <button data-tab="history">История</button>
+  <button data-tab="about">О сервисе</button>
+ </nav>
+ <section class="panel active" id="single">
+  <div class="card">
+   <h2>Выберите запись для проверки</h2>
+   <div class="muted">WAV, MP3, FLAC, Ogg или M4A¹ · до 32 МиБ на файл</div>
+   <div class="drop" id="drop">
+    <svg class="upload-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V8M15 17l9-9 9 9M9 29v7a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-7"/></svg>
+    <h3 id="prompt">Перетащите аудиофайл сюда</h3>
+    <div class="btns">
+     <button class="btn primary" id="pick">Выбрать файл</button>
+     <button class="btn rec" id="rec">Записать с микрофона</button>
+    </div>
+    <input type="file" id="file" accept=".wav,.mp3,.flac,.m4a,.ogg,.opus">
+    <div id="preview" hidden>
+     <div id="name"></div>
+     <audio id="player" controls preload="metadata"></audio>
+     <div class="btns"><button class="btn primary" id="run">Проверить</button><button class="btn" id="clear">Убрать запись</button></div>
+    </div>
+    <div id="status" role="status"></div>
+   </div>
+   <div class="steps"><div class="step"><b>01</b>Выбор записи</div><div class="step"><b>02</b>Проверка</div><div class="step"><b>03</b>Результат</div></div>
+  </div>
+ </section>
+ <section class="panel" id="batch"><div class="card">
+  <h2>Пакетный анализ</h2>
+  <p class="muted">Выберите несколько записей. Каждая будет проверена отдельно.</p>
+  <input id="files" type="file" multiple accept=".wav,.mp3,.ogg,.opus,.m4a,.flac">
+  <div class="actions">
+   <button class="btn" id="batchPick">Выбрать файлы</button><button class="btn primary" id="go" disabled>Проверить</button>
+   <button class="btn" id="stop" hidden>Остановить</button><button class="btn" id="reset" disabled>Очистить</button>
+  </div>
+  <progress id="progress" value="0" max="1" hidden aria-label="Ход проверки"></progress>
+  <p id="count" role="status"></p><ul id="rows"></ul>
+ </div></section>
+ <section class="panel" id="history"><div class="card">
+  <h2>История проверок</h2>
+  <p class="muted">Названия файлов и результаты доступны до обновления страницы.</p>
+  <div class="actions"><button id="save" class="btn primary" disabled>Скачать результаты</button><button id="erase" class="btn" disabled>Очистить историю</button></div>
+  <p id="empty">Проверок пока нет.</p><ul id="log"></ul>
+ </div></section>
+ <section class="panel" id="about"><div class="card">
+  <h2>Как пользоваться ВЕРИТОНОМ</h2>
+  <p>Выберите файл или запишите голос с микрофона. Начните говорить сразу после начала записи. Прослушайте запись и нажмите «Проверить».</p>
+  <p>Если в начале есть тишина, музыка или несколько голосов, выберите другой фрагмент. ВЕРИТОН не устанавливает личность говорящего и не подтверждает подлинность записи.</p>
+  <p>Запись обрабатывается нейросетью в вашем браузере и не отправляется в интернет. Можно сохранить результаты из истории без самих записей.</p>
+ </div></section>
+ <p class="note">Проверяются первые <strong>4,04 секунды</strong> каждой записи. Голос должен быть слышен с самого начала. Шум и тихая речь могут привести к ошибке.</p>
+ <p class="muted">¹ Поддержка M4A зависит от браузера.</p>
+</main>
+</body></html>
