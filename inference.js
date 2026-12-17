@@ -147,7 +147,7 @@ function describeSignal(x,parts){
  const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
  const sd=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(mean(a.map(v=>(v-m)**2)));};
  const med=a=>a.length?[...a].sort((a,b)=>a-b)[Math.floor(a.length/2)]:null;
- for(let c=0;c<cols;c++){let lo=0,hi=0;for(let i=Math.floor(c*x.length/cols);i<Math.floor((c+1)*x.length/cols);i++){lo=Math.min(lo,x[i]);hi=Math.max(hi,x[i]);}wave.push([lo,hi]);}
+ for(let c=0;c<cols;c++){let lo=Infinity,hi=-Infinity;for(let i=Math.floor(c*x.length/cols);i<Math.floor((c+1)*x.length/cols);i++){lo=Math.min(lo,x[i]);hi=Math.max(hi,x[i]);}wave.push([lo,hi]);}
  const win=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(N-1)));
  function fft(re,im){for(let i=1,j=0;i<N;i++){let b=N>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j)[re[i],re[j]]=[re[j],re[i]];}for(let l=2;l<=N;l*=2){for(let k=0;k<l/2;k++){const a=-2*Math.PI*k/l,co=Math.cos(a),si=Math.sin(a);for(let i=k;i<N;i+=l){let j=i+l/2,r=re[j]*co-im[j]*si,t=re[j]*si+im[j]*co;re[j]=re[i]-r;im[j]=im[i]-t;re[i]+=r;im[i]+=t;}}}}
  for(let c=0;c<cols;c++){const p=Math.max(0,Math.min(x.length-N,Math.round((c+.5)*x.length/cols-N/2)));let re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=x[p+i]*win[i];fft(re,im);let m=Array.from({length:bins},(_,i)=>Math.hypot(re[i],im[i])/(N/4));spec.push(m.map(v=>Math.max(-90,db(v))));let t=m.reduce((a,b)=>a+b,0);if(t>1e-5){flat.push(Math.exp(mean(m.slice(1).map(v=>Math.log(v+1e-12))))/(mean(m.slice(1))+1e-12));let a=0,k=0;while(k<bins-1&&(a+=m[k])<.95*t)k++;roll.push(k*rate/N);hf.push(m.slice(Math.ceil(6000*N/rate)).reduce((a,b)=>a+b,0)/t);cent.push(m.reduce((a,b,i)=>a+b*i*rate/N,0)/t);}}
